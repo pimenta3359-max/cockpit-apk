@@ -13,10 +13,16 @@
   var auth = firebase.auth(app);
   var ROOT = (cfg.root || 'fs') + '/';
 
+  /* Mantém a conta que já estiver salva (e-mail/senha ou anônima); só cria uma anônima
+   * quando não há ninguém logado neste aparelho. */
   var ready = new Promise(function (res, rej) {
-    var off = auth.onAuthStateChanged(function (u) { if (u) { off(); res(u); } });
-    auth.signInAnonymously().catch(rej);
+    var first = true;
+    var off = auth.onAuthStateChanged(function (u) {
+      if (u) { off(); res(u); return; }
+      if (first) { first = false; auth.signInAnonymously().catch(rej); }
+    });
   });
+  window.FS_AUTH = { app: app, auth: auth, rtdb: rtdb, root: ROOT, ready: ready };
 
   /* Caminho estilo Firestore ("cockpit/main") -> chave segura no RTDB. */
   function key(s) { return String(s).replace(/[.#$\[\]]/g, '_'); }
