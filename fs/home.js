@@ -21,6 +21,7 @@
   /* ---------- conta (Firebase Auth) ---------- */
   var FA = window.FS_AUTH || null;
   var me = null; // usuário Firebase atual
+  var MODE = null; // {member, anon, ban, admin, uid} vindo do adaptador
   function uid() { return me ? me.uid : 'local'; }
   function isEmail() { return !!(me && !me.isAnonymous && me.email); }
   function logKey(u) { return 'fs.log.' + (u || uid()); }
@@ -45,11 +46,11 @@
   function localLog(u) { return LS.get(logKey(u), []); }
   function saveLocal(list, u) { list.sort(function (a, b) { return b.t0 - a.t0; }); LS.set(logKey(u), list.slice(0, 1000)); }
   function upload(e, u) {
-    if (!FA || !me) return Promise.resolve(false);
+    if (!FA || !me || me.isAnonymous) return Promise.resolve(false);
     return pilotRef(u).child('log/' + e.id).set(e).then(function () { return true; }, function () { return false; });
   }
   function syncAll() {
-    if (!FA || !me) return Promise.resolve(localLog());
+    if (!FA || !me || me.isAnonymous) return Promise.resolve(localLog());
     var u = uid(), loc = localLog(u);
     return pilotRef(u).child('log').limitToLast(1000).once('value').then(function (s) {
       var remote = s.val() || {}, byId = {};
@@ -135,14 +136,17 @@
     'background:radial-gradient(120% 90% at 80% 0%,#1d3550 0%,#0c1622 55%,#070b11 100%);overflow:auto;-webkit-tap-highlight-color:transparent}' +
     '#fsh *{box-sizing:border-box}#fsh button{font:inherit;color:inherit;cursor:pointer}' +
     '#fsh .fh-top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left))}' +
-    '#fsh .fh-brand{font-weight:800;font-size:22px;letter-spacing:.3px}#fsh .fh-brand b{color:#5cc8ff}' +
+    '#fsh .fh-brand{font-weight:800;font-size:22px;letter-spacing:.3px}#fsh .fh-brand b{color:#d8b878}' +
     '#fsh .fh-acct{margin-left:auto;display:flex;align-items:center;gap:10px;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:999px;padding:6px 8px 6px 6px}' +
-    '#fsh .fh-av{width:30px;height:30px;border-radius:50%;background:#5cc8ff;color:#06121c;font-weight:800;display:grid;place-items:center}' +
+    '#fsh .fh-av{width:30px;height:30px;border-radius:50%;background:#d8b878;color:#06121c;font-weight:800;display:grid;place-items:center}' +
     '#fsh .fh-acct small{display:block;opacity:.65;font-size:11px}' +
     '#fsh .fh-main{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:8px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));align-items:stretch}' +
     '@media (max-width:640px){#fsh .fh-main{grid-template-columns:1fr}}' +
-    '#fsh .fh-hero{position:relative;isolation:isolate;border-radius:18px;overflow:hidden;min-height:180px;background:linear-gradient(180deg,#2a5d8a 0%,#7fb3d9 62%,#c9dfef 63%,#93a7b8 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:18px}' +
-    '#fsh .fh-hero svg{position:absolute;left:6%;right:6%;top:14%;width:88%;height:auto;opacity:.95}' +
+    '#fsh .fh-hero{position:relative;isolation:isolate;border-radius:18px;overflow:hidden;min-height:180px;background:#0d1d2d;border:1px solid #c9a96e33;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px 18px;text-align:center}' +
+    '#fsh .fh-emb{width:min(78%,420px);max-height:40vh;object-fit:contain;display:block;-webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent);mask-image:radial-gradient(closest-side,#000 82%,transparent);mask-size:100% 100%}' +
+    '@media (max-height:480px){#fsh .fh-emb{max-height:30vh}#fsh .fh-name{margin:2px 0 8px}#fsh .fh-hero{padding:8px 14px 12px}}' +
+    '#fsh .fh-name{font-weight:300;letter-spacing:.32em;font-size:clamp(16px,3.2vw,26px);color:#e9dcc0;margin:6px 0 14px}#fsh .fh-name b{font-weight:700;color:#d8b878}' +
+    '#fsh .fh-fly{align-self:center !important;background:linear-gradient(180deg,#e2c487,#c49a52) !important;color:#1a1408 !important;box-shadow:0 8px 28px #c49a5255 !important}' +
     '#fsh .fh-fly{position:relative;align-self:flex-start;background:#5cc8ff;color:#04121d;border:0;border-radius:14px;padding:14px 34px;font-weight:800;font-size:19px;box-shadow:0 8px 28px #5cc8ff55}' +
     '#fsh .fh-fly:active{transform:scale(.97)}' +
     '#fsh .fh-side{display:flex;flex-direction:column;gap:12px;min-width:0}' +
@@ -153,7 +157,7 @@
     '#fsh .fh-btn{background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;padding:10px 14px}' +
     '#fsh .fh-btn.fh-pri{background:#5cc8ff;color:#04121d;border-color:#5cc8ff;font-weight:700}' +
     '#fsh .fh-muted{opacity:.65;font-size:13px}' +
-    '#fsh .fh-pane{position:fixed;inset:0;z-index:50;background:#070b11f2;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}' +
+    '#fsh .fh-pane{position:fixed;inset:0;z-index:50;background:#070b11;opacity:1;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}' +
     '#fsh .fh-pane h2{margin:0;font-size:19px}#fsh .fh-pane .fh-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}#fsh .fh-pane .fh-hd .fh-btn{margin-left:auto}' +
     '#fsh .fh-pane .fh-bd{flex:1;overflow:auto}' +
     '#fsh table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}' +
@@ -161,16 +165,15 @@
     '#fsh input{width:100%;background:#0b1520;border:1px solid #ffffff2e;border-radius:10px;padding:11px 12px;color:#e8eef4;font:inherit;margin:4px 0 10px}' +
     '#fsh label{font-size:13px;opacity:.8}#fsh form{max-width:420px}' +
     '#fsh .fh-msg{min-height:20px;font-size:13px;color:#ffd27a;margin:4px 0 8px}#fsh .fh-msg.fh-ok{color:#8ee6a6}' +
-    '#fsh .fh-link{background:none;border:0;color:#5cc8ff;padding:0;text-decoration:underline}' +
+    '#fsh .fh-link{background:none;border:0;color:#d8b878;padding:0;text-decoration:underline}' +
+    '#fsh .fh-acs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:760px}' +
+    '#fsh .fh-ac{text-align:left;background:linear-gradient(160deg,#1d3550,#0c1622);border:1px solid #ffffff26;border-radius:16px;padding:18px}' +
+    '#fsh .fh-ac b{display:block;font-size:19px;margin-bottom:4px}#fsh .fh-ac span{opacity:.7;font-size:13px}#fsh .fh-ac.fh-on{border-color:#5cc8ff;box-shadow:0 0 0 2px #5cc8ff55}' +
+    '#fsh .fh-flash{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:#3a1d1a;border:1px solid #ff8a7a;color:#ffe2dc;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}' +
+    '#fsnotice{position:fixed;z-index:2147483600;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(620px,94vw);background:#10263a;border:1px solid #5cc8ff;color:#e8eef4;border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:14px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0008}' +
+    '#fsnotice button{background:#5cc8ff;color:#04121d;border:0;border-radius:10px;padding:7px 12px;font-weight:700}' +
     'body.plt #fsmenu{display:none}#fsmenu{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0c1622d9;color:#e8eef4;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;opacity:.8}';
 
-  var JET = '<svg viewBox="0 0 400 110" aria-hidden="true"><g fill="#f4f7fa" stroke="#9fb3c4" stroke-width="1.2">' +
-    '<path d="M18 58c10-12 34-18 70-19h210c22 0 40 6 54 15l26 4-6 6-26 2c-14 8-32 11-50 11H96c-34 0-62-6-78-19z"/>' +
-    '<path d="M150 62l70 40h26l-36-40z"/><path d="M292 50l40-42h18l-22 44z"/><path d="M300 44l24-6 60 0-8 7z"/>' +
-    '<rect x="250" y="38" width="44" height="14" rx="7"/></g>' +
-    '<g fill="#1d3550"><path d="M30 54c6-5 14-8 22-9l2 7c-8 0-16 1-24 2z"/>' +
-    '<g opacity=".8"><circle cx="110" cy="52" r="4"/><circle cx="128" cy="52" r="4"/><circle cx="146" cy="52" r="4"/><circle cx="164" cy="52" r="4"/><circle cx="182" cy="52" r="4"/><circle cx="200" cy="52" r="4"/><circle cx="218" cy="52" r="4"/></g></g>' +
-    '<path d="M60 66h290" stroke="#5cc8ff" stroke-width="3"/></svg>';
 
   function render() {
     if (!root) return;
@@ -179,15 +182,35 @@
     root.innerHTML =
       '<div class="fh-top"><div class="fh-brand">Cockpit <b>FS</b></div>' +
       '<button class="fh-acct" data-a="acct"><span class="fh-av">' + esc(nick().slice(0, 1).toUpperCase()) + '</span><span style="text-align:left">' + esc(nick()) + '<small>' + who + '</small></span></button></div>' +
-      '<div class="fh-main"><div class="fh-hero">' + JET + '<button class="fh-fly" data-a="fly">Voar</button>' +
-      '<div class="fh-muted" style="position:relative;margin-top:10px;color:#06121c;opacity:.8">G550 · G650 · multicrew</div></div>' +
+      '<div class="fh-main"><div class="fh-hero"><img class="fh-emb" src="fs/img/emblem.webp" alt="">' +
+      '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
+      '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · multicrew</div></div>' +
       '<div class="fh-side"><div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
       '<div class="fh-stats"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + t.n + '</b><span>voos</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
       '<div class="fh-muted" style="margin-top:8px">' + (Object.keys(t.ac).map(function (a) { return esc(a) + ' ' + hm(t.ac[a]); }).join(' · ') || 'Os voos entram aqui sozinhos: da decolagem ao pouso.') + '</div></div>' +
       '<div class="fh-card"><b>Conta do piloto</b><div class="fh-muted" style="margin:4px 0 10px">' +
-      (isEmail() ? 'Suas horas ficam salvas na conta e aparecem em qualquer aparelho.' : FA ? 'Crie uma conta para guardar suas horas e entrar em outro aparelho.' : 'Sem servidor: o diário fica só neste aparelho.') + '</div>' +
+      acctLine() + '</div>' +
       '<div class="fh-row">' + (FA ? (isEmail() ? '<button class="fh-btn" data-a="acct">Minha conta</button>' : '<button class="fh-btn fh-pri" data-a="signup">Criar conta</button><button class="fh-btn" data-a="signin">Entrar</button>') : '') +
-      '<button class="fh-btn" data-a="nick">Apelido</button></div></div></div></div>';
+      '<button class="fh-btn" data-a="nick">Apelido</button></div></div>' +
+      (MODE && MODE.admin ? '<div class="fh-card"><b>Administração</b><div class="fh-muted" style="margin:4px 0 10px">Jogadores online, mapa, expulsar, banir, diários e avisos.</div><button class="fh-btn fh-pri" data-a="admin">Painel do admin</button></div>' : '') +
+      '</div></div>';
+    var k = null; try { k = sessionStorage.getItem('fs.kicked'); } catch (e) {}
+    if (k !== null) {
+      try { sessionStorage.removeItem('fs.kicked'); } catch (e) {}
+      flash('Você foi removido do voo pelo administrador.' + (k ? ' Motivo: ' + k : ''));
+    }
+  }
+  function acctLine() {
+    if (!FA) return 'Sem servidor: o diário fica só neste aparelho.';
+    if (MODE && MODE.ban) return '<span style="color:#ffb4a8">Você está banido do multiplayer até ' + esc(untilTxt(MODE.ban.until)) + (MODE.ban.why ? ' — motivo: ' + esc(MODE.ban.why) : '') + '. Você ainda pode voar sozinho.</span>';
+    if (isEmail()) return 'Multiplayer liberado. Suas horas ficam salvas na conta e aparecem em qualquer aparelho.';
+    return 'Sem conta você voa sozinho. Crie uma conta para voar com os outros e guardar suas horas.';
+  }
+  function untilTxt(t) { return t > 4e12 ? 'sem prazo' : new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
+  function flash(txt) {
+    var d = document.createElement('div'); d.className = 'fh-flash'; d.textContent = txt;
+    var x = document.createElement('button'); x.textContent = 'OK'; x.className = 'fh-btn'; x.onclick = function () { d.remove(); };
+    d.appendChild(x); root.appendChild(d);
   }
 
   function pane(title, html) {
@@ -241,7 +264,10 @@
           return r;
         });
       }
-      job.then(function () {
+      job.then(function (r) {
+        var u = (r && r.user) || A.currentUser;
+        return u ? u.getIdToken(true).catch(function () {}) : null; // token novo já com o e-mail
+      }).then(function () {
         msg.className = 'fh-msg fh-ok'; msg.textContent = 'Pronto! Recarregando…';
         setTimeout(function () { location.reload(); }, 600);
       }, function (e) { msg.className = 'fh-msg'; msg.textContent = errMsg(e); });
@@ -251,7 +277,8 @@
   function showAcct() {
     if (!FA) return showNick();
     if (!isEmail()) return showAuth('signup');
-    var p = pane('Minha conta', '<p>Conectado como <b>' + esc(me.email) + '</b></p><div class="fh-msg"></div>' +
+    var p = pane('Minha conta', '<p>Conectado como <b>' + esc(me.email) + '</b></p>' +
+      '<p class="fh-muted">Seu ID de piloto: <code style="user-select:all;-webkit-user-select:all;color:#e8eef4">' + esc(me.uid) + '</code> <button class="fh-link" data-a="copyid">copiar</button></p><div class="fh-msg"></div>' +
       '<div class="fh-row"><button class="fh-btn" data-a="nick">Mudar apelido</button><button class="fh-btn" data-a="pwreset">Trocar senha por e-mail</button><button class="fh-btn" data-a="logout">Sair da conta</button></div>' +
       '<p class="fh-muted" style="margin-top:14px">Ao sair, o aparelho volta a jogar sem conta. Suas horas continuam salvas na conta.</p>');
     p.__msg = $('.fh-msg', p);
@@ -263,7 +290,7 @@
       ev.preventDefault();
       var n = this.n.value.trim().slice(0, 24); if (!n) return;
       try { localStorage.setItem('fs.nick', n); } catch (e) {}
-      if (FA && me) pilotRef().child('name').set(n).catch(function () {});
+      if (FA && me && !me.isAnonymous) pilotRef().child('name').set(n).catch(function () {});
       p.remove(); render();
     });
   }
@@ -272,17 +299,83 @@
     var b = ev.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), p = b.closest('.fh-pane');
     if (a === 'close') { p.remove(); render(); return; }
-    if (a === 'fly') { hideHome(); return; }
+    if (a === 'fly') { showPickAc(); return; }
+    if (a === 'ac') { if (p) p.remove(); pickMap(b.getAttribute('data-v')); return; }
     if (a === 'log') return showLog();
     if (a === 'acct') return showAcct();
     if (a === 'signup' || a === 'signin') { if (p) p.remove(); return showAuth(a); }
     if (a === 'nick') { if (p) p.remove(); return showNick(); }
+    if (a === 'copyid') { var m0 = $('.fh-msg', p); (navigator.clipboard ? navigator.clipboard.writeText(me.uid) : Promise.reject()).then(function () { m0.className = 'fh-msg fh-ok'; m0.textContent = 'ID copiado.'; }, function () { m0.className = 'fh-msg'; m0.textContent = 'Segure o dedo no ID para copiar.'; }); return; }
+    if (a === 'admin') return window.__fsAdmin && window.__fsAdmin.open(pane, { esc: esc, hm: hm, $: $, FA: FA, MODE: MODE, nick: nick });
     if (a === 'logout') { FA.auth.signOut().then(function () { location.reload(); }); return; }
     if (a === 'reset' || a === 'pwreset') {
       var form = p && $('form', p), email = a === 'pwreset' ? me.email : form && form.e.value.trim(), msg = $('.fh-msg', p);
       if (!email) { msg.className = 'fh-msg'; msg.textContent = 'Digite o seu e-mail primeiro.'; return; }
       FA.auth.sendPasswordResetEmail(email).then(function () { msg.className = 'fh-msg fh-ok'; msg.textContent = 'Enviamos um link para trocar a senha no seu e-mail.'; },
         function (e) { msg.className = 'fh-msg'; msg.textContent = errMsg(e); });
+    }
+  }
+
+  /* ---------- Voar: avião → mapa → código do voo ----------
+   * Avião e local valem para o voo inteiro: só são aplicados se a pessoa for a primeira do voo.
+   * Se o voo já tem tripulação, ela entra onde o voo já está. */
+  var PEND = null;
+  function showPickAc() {
+    var cur = LS.raw('fs.act.' + ((window.__fsHook && window.__fsHook.flt()) || '1'), 'g550');
+    pane('Escolha o avião', '<div class="fh-acs">' +
+      [['g550', 'Gulfstream G550', 'PlaneView · alcance 6.750 nm · até 19 passageiros'], ['g650', 'Gulfstream G650', 'PlaneView II · alcance 7.000 nm · Mach 0,925']].map(function (x) {
+        return '<button class="fh-ac' + (x[0] === cur ? ' fh-on' : '') + '" data-a="ac" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
+      }).join('') + '</div><p class="fh-muted" style="margin-top:12px">Depois você escolhe no mapa onde vai aparecer e, por fim, o voo e o código. Se o voo já tiver tripulação, você entra no avião e no lugar onde ele já está.</p>');
+  }
+  function pickMap(act) {
+    PEND = { act: act, scn: null, phase: 'map' };
+    hideHome();
+    if (typeof sp78Open === 'function') {
+      try { sp78Open(); } catch (e) { PEND.phase = 'lobby'; }
+      var mp = document.getElementById('sp78');
+      if (mp) {
+        // fechar o mapa sem escolher também segue para o voo
+        var ob = new MutationObserver(function () { if (mp.hidden && PEND && PEND.phase === 'map') { PEND.phase = 'lobby'; ob.disconnect(); afterMap(); } else if (mp.hidden) ob.disconnect(); });
+        ob.observe(mp, { attributes: true, attributeFilter: ['hidden'] });
+      }
+    } else { PEND.phase = 'lobby'; afterMap(); }
+  }
+  // o botão do mapa chama Carregar; durante a escolha guardamos o local em vez de carregar já
+  document.addEventListener('click', function (ev) {
+    if (!PEND || PEND.phase !== 'map') return;
+    var b = ev.target && ev.target.closest && ev.target.closest('#load'); if (!b) return;
+    var sel = document.getElementById('scn');
+    PEND.scn = sel ? sel.value : null; PEND.phase = 'lobby';
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    setTimeout(afterMap, 0);
+  }, true);
+  function inFlight() { var H = window.__fsHook; return !document.getElementById('mpl') && H && H.seatSet && H.seatSet(); }
+  function afterMap() {
+    // espera a pessoa entrar no voo (código) e escolher a poltrona
+    var n = 0, iv = setInterval(function () {
+      if (!PEND) { clearInterval(iv); return; }
+      if (++n > 1800) { clearInterval(iv); PEND = null; return; }
+      if (!inFlight()) return;
+      clearInterval(iv); setTimeout(applyPend, 2500); // deixa chegar a primeira foto do voo
+    }, 1000);
+  }
+  function crewOthers(f) {
+    try { return (MP.peers || []).filter(function (q) { return !q.isMe && !q.self && q.presence && String(q.presence.flt) === String(f); }).length; } catch (e) { return 0; }
+  }
+  function note(t) {
+    var d = document.createElement('div'); d.id = 'fsnotice'; d.style.top = 'auto'; d.style.bottom = '60px';
+    var x = document.createElement('span'); x.textContent = t; var b = document.createElement('button'); b.textContent = 'OK'; b.onclick = function () { d.remove(); };
+    d.appendChild(x); d.appendChild(b); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 9000);
+  }
+  function applyPend() {
+    var P = PEND; PEND = null; if (!P) return;
+    var H = window.__fsHook, f = H ? H.flt() : '1';
+    if (crewOthers(f) > 0) { note('O Voo ' + f + ' já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
+    var sel = document.getElementById('scn'), ld = document.getElementById('load');
+    if (P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; })) { sel.value = P.scn; ld.click(); }
+    var ac = document.getElementById('act50');
+    if (ac && P.act && ac.value !== P.act) {
+      setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
     }
   }
 
@@ -309,6 +402,24 @@
     document.body.appendChild(root);
     render();
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
+    if (FA && FA.mode) FA.mode.then(function (m) { MODE = m; render(); }, function () {});
+    if (FA) watchNotice();
+  }
+  /* Aviso do admin para todos: faixa no topo, também durante o voo. */
+  function watchNotice() {
+    var bar = null;
+    FA.ready.then(function () {
+      FA.rtdb.ref(FA.root + 'notice').on('value', function (s) {
+        var v = s.val(), seen = +LS.raw('fs.notice.seen', '0');
+        if (bar) { bar.remove(); bar = null; }
+        if (!v || !v.msg || !(v.at > seen) || Date.now() - v.at > 864e5) return;
+        bar = document.createElement('div'); bar.id = 'fsnotice';
+        var t = document.createElement('span'); t.textContent = '📣 ' + String(v.msg).slice(0, 300);
+        var x = document.createElement('button'); x.textContent = 'OK';
+        x.onclick = function () { try { localStorage.setItem('fs.notice.seen', String(v.at)); } catch (e) {} bar.remove(); bar = null; };
+        bar.appendChild(t); bar.appendChild(x); document.body.appendChild(bar);
+      }, function () {});
+    });
   }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

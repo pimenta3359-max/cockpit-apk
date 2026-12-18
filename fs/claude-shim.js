@@ -11,7 +11,8 @@
   var app = firebase.initializeApp(cfg);
   var rtdb = firebase.database(app);
   var auth = firebase.auth(app);
-  var ROOT = (cfg.root || 'fs') + '/';
+  var BASE = (cfg.root || 'fs') + '/';
+  var ROOT = BASE; // muda para BASE + 'solo/<uid>/' quando a pessoa não pode entrar no multiplayer
 
   /* Mantém a conta que já estiver salva (e-mail/senha ou anônima); só cria uma anônima
    * quando não há ninguém logado neste aparelho. */
@@ -22,11 +23,41 @@
       if (first) { first = false; auth.signInAnonymously().catch(rej); }
     });
   });
-  window.FS_AUTH = { app: app, auth: auth, rtdb: rtdb, root: ROOT, ready: ready };
+  /* Modo da sessão: multiplayer só para conta por e-mail que não esteja banida.
+   * Sem conta (ou banido): voo sozinho, num espaço só seu (fs/solo/<uid>), com o clima ao vivo. */
+  function once(p) { return rtdb.ref(BASE + p).once('value').then(function (s) { return s.val(); }, function () { return null; }); }
+  var mode = ready.then(function (u) {
+    return Promise.all([once('bans/' + u.uid), once('admins/' + u.uid)]).then(function (r) {
+      var ban = r[0] && r[0].until > Date.now() ? r[0] : null;
+      var m = { uid: u.uid, member: !u.isAnonymous && !ban, anon: !!u.isAnonymous, ban: ban, admin: r[1] === true && !u.isAnonymous };
+      ROOT = m.member ? BASE : BASE + 'solo/' + u.uid + '/';
+      if (!u.isAnonymous) watchSelf(u.uid);
+      return m;
+    });
+  });
+  /* Expulsão e banimento chegam ao vivo: o app volta para a tela de início com o aviso. */
+  function watchSelf(uid) {
+    var t0 = null;
+    rtdb.ref(BASE + 'kicks/' + uid).on('value', function (s) {
+      var v = s.val(), at = v && v.at || 0;
+      if (t0 === null) { t0 = at; return; }
+      if (at > t0) { try { sessionStorage.setItem('fs.kicked', (v && v.why) || ''); } catch (e) {} location.reload(); }
+    }, function () {});
+    var b0 = null;
+    rtdb.ref(BASE + 'bans/' + uid).on('value', function (s) {
+      var v = s.val(), on = !!(v && v.until > Date.now());
+      if (b0 === null) { b0 = on; return; }
+      if (on !== b0) location.reload();
+    }, function () {});
+  }
+  window.FS_AUTH = { app: app, auth: auth, rtdb: rtdb, root: BASE, ready: ready, mode: mode };
 
   /* Caminho estilo Firestore ("cockpit/main") -> chave segura no RTDB. */
   function key(s) { return String(s).replace(/[.#$\[\]]/g, '_'); }
-  function ref(path) { return rtdb.ref(ROOT + String(path).split('/').map(key).join('/')); }
+  function ref(path) {
+    var p = String(path).split('/').map(key).join('/');
+    return rtdb.ref((/^weather\//.test(p) ? BASE : ROOT) + p);
+  }
   function clean(v) { return v === undefined ? null : JSON.parse(JSON.stringify(v)); }
   function err(e) { var x = new Error(e && e.message || 'erro'); x.code = (e && e.code) || 'unavailable'; return x; }
 
@@ -128,10 +159,11 @@
   window.claude = Object.freeze({
     use: function (n) {
       if (cache[n]) return cache[n];
-      return cache[n] = ready.then(function (u) {
+      return cache[n] = mode.then(function (m) {
+        var u = { uid: m.uid };
         if (n === 'db') return db;
         if (n === 'user') return user;
-        if (n === 'room') return room('lobby', u.uid);
+        if (n === 'room') return m.member ? room('lobby', u.uid) : null;
         return null;
       }, function () { return null; });
     }
