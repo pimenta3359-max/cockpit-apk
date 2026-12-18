@@ -3,6 +3,7 @@
 //                        em /_backup/rules, que nenhum jogador consegue ler)
 //   ACAO=admin UID=...   regras + marca fs/admins/<UID> = true
 //   ACAO=remover UID=... tira fs/admins/<UID>
+//   ACAO=codigos LISTA="n:hash,..."  grava fs/codes/<hash> = {n} (só a impressão do código, nunca o código)
 // Credencial: o mesmo segredo do clima (FIREBASE_DB_SECRET ou FIREBASE_SA). Nada de chave no código.
 'use strict';
 const fs = require('fs');
@@ -11,6 +12,7 @@ const path = require('path');
 const DB = process.env.FIREBASE_DB_URL || 'https://cockpit-fs-decc7-default-rtdb.firebaseio.com';
 const ACAO = (process.env.ACAO || '').trim();
 const UID = (process.env.UID_PILOTO || '').trim();
+const LISTA = (process.env.LISTA || '').trim();
 
 let auth = '', headers = {};
 async function cred() {
@@ -45,8 +47,8 @@ async function regras() {
 
 (async () => {
   if (UID) console.log('::add-mask::' + UID);
-  if (!['regras', 'admin', 'remover'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
-  if (ACAO !== 'regras' && !/^[A-Za-z0-9]{20,64}$/.test(UID))
+  if (!['regras', 'admin', 'remover', 'codigos'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
+  if ((ACAO === 'admin' || ACAO === 'remover') && !/^[A-Za-z0-9]{20,64}$/.test(UID))
     throw new Error('ID de piloto inválido. Copie em Minha conta → "Seu ID de piloto" (não é o e-mail).');
   await cred();
   if (ACAO === 'regras' || ACAO === 'admin') await regras();
@@ -58,4 +60,17 @@ async function regras() {
     console.log('Pronto: esse piloto agora é admin. Feche e abra o app.');
   }
   if (ACAO === 'remover') { await call('DELETE', 'fs/admins/' + UID); console.log('Admin removido.'); }
+  if (ACAO === 'codigos') {
+    const itens = LISTA.split(',').map((x) => x.trim().split(':')).filter((x) => x.length === 2);
+    const novo = {};
+    for (const [n, h] of itens) {
+      if (!/^\d{1,4}$/.test(n) || !/^[0-9a-f]{64}$/.test(h)) throw new Error('lista de códigos inválida');
+      novo[h] = { n: +n };
+    }
+    if (!Object.keys(novo).length) throw new Error('lista vazia');
+    await regras();
+    await call('PATCH', 'fs/codes', novo);
+    const total = Object.keys(JSON.parse(await call('GET', 'fs/codes')) || {}).length;
+    console.log(Object.keys(novo).length + ' códigos gravados (total no banco: ' + total + ').');
+  }
 })().catch((e) => { console.log('::error::' + e.message); process.exit(1); });

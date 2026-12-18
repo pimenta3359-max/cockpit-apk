@@ -1,4 +1,4 @@
-name: Clima ao vivo
+name: Clima ao vivo e limpeza
 
 on:
   schedule:
@@ -26,3 +26,8 @@ jobs:
           FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/weather.js
+      - name: Apagar voos vazios há mais de 35 min
+        env:
+          FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/cleanup.js
