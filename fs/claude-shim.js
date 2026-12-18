@@ -23,40 +23,99 @@
       if (first) { first = false; auth.signInAnonymously().catch(rej); }
     });
   });
-  /* Modo da sessão: multiplayer só para conta por e-mail que não esteja banida.
-   * Sem conta (ou banido): voo sozinho, num espaço só seu (fs/solo/<uid>), com o clima ao vivo. */
+  /* Voo escolhido na tela de início (guardado na aba; a troca de voo recarrega a página).
+   * {id, k, name} = voo multiplayer com senha (k = hash de id+senha, é o caminho secreto dos dados);
+   * {solo: true} = voar sozinho. */
+  var FL = null;
+  try { FL = JSON.parse(sessionStorage.getItem('fs.flight') || 'null'); } catch (e) {}
+  var SID = null;
+  try { SID = sessionStorage.getItem('fs.sid'); if (!SID) { SID = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('fs.sid', SID); } } catch (e) { SID = String(Math.random()); }
+  var DISPLACED = false;
+  try { DISPLACED = sessionStorage.getItem('fs.displaced') === '1'; } catch (e) {}
+
+  /* Modo da sessão: multiplayer só para conta por e-mail com código de acesso resgatado (ou admin),
+   * sem banimento e aberta só neste aparelho. Os outros voam sozinhos, num espaço só seu (fs/solo/<uid>). */
   function once(p) { return rtdb.ref(BASE + p).once('value').then(function (s) { return s.val(); }, function () { return null; }); }
   var mode = ready.then(function (u) {
-    return Promise.all([once('bans/' + u.uid), once('admins/' + u.uid)]).then(function (r) {
+    return Promise.all([once('bans/' + u.uid), once('admins/' + u.uid), u.isAnonymous ? null : once('access/' + u.uid)]).then(function (r) {
       var ban = r[0] && r[0].until > Date.now() ? r[0] : null;
-      var m = { uid: u.uid, member: !u.isAnonymous && !ban, anon: !!u.isAnonymous, ban: ban, admin: r[1] === true && !u.isAnonymous };
-      ROOT = m.member ? BASE : BASE + 'solo/' + u.uid + '/';
+      var admin = r[1] === true && !u.isAnonymous, access = !!r[2] || admin;
+      var m = { uid: u.uid, anon: !!u.isAnonymous, ban: ban, admin: admin, access: access, displaced: DISPLACED && access && !ban };
+      m.member = !u.isAnonymous && !ban && access && !DISPLACED;
+      if (!m.member || (FL && FL.solo)) ROOT = BASE + 'solo/' + u.uid + '/';
       if (!u.isAnonymous) watchSelf(u.uid);
+      if (m.member) claimSession(u.uid);
+      if (m.member && FL && FL.k) beat();
       return m;
     });
   });
+  /* Uma conta = um aparelho por vez: quem abre por último fica; o outro volta para a tela de início. */
+  function claimSession(uid) {
+    var r = rtdb.ref(BASE + 'sess/' + uid);
+    r.set({ id: SID, at: firebase.database.ServerValue.TIMESTAMP }).then(function () {
+      r.on('value', function (s) {
+        var v = s.val();
+        if (v && v.id && v.id !== SID) {
+          try {
+            sessionStorage.setItem('fs.displaced', '1'); sessionStorage.removeItem('fs.flight');
+            sessionStorage.setItem('fs.flash', 'Sua conta foi aberta em outro aparelho. Cada código de acesso vale para uma pessoa, em um aparelho por vez.');
+          } catch (e) {}
+          location.reload();
+        }
+      }, function () {});
+    }, function () {});
+  }
+  /* Enquanto alguém está dentro, o voo continua vivo; 35 min sem ninguém e ele some. */
+  function beat() {
+    var r = rtdb.ref(BASE + 'flights/' + FL.id + '/seen');
+    var go = function () { r.set(firebase.database.ServerValue.TIMESTAMP).catch(function () {}); };
+    go(); setInterval(go, 60000);
+  }
+  function setFlight(f, act) {
+    try {
+      if (f) sessionStorage.setItem('fs.flight', JSON.stringify(f)); else sessionStorage.removeItem('fs.flight');
+      if (act) localStorage.setItem('fs.act.1', act === 'g650' ? 'g650' : 'g550');
+      localStorage.setItem('g550flt', JSON.stringify({ f: '1' }));
+      if (f) sessionStorage.setItem('fs.go', String(Date.now()));
+    } catch (e) {}
+    location.reload();
+  }
+  function claimHere() { try { sessionStorage.removeItem('fs.displaced'); } catch (e) {} location.reload(); }
+  function sha(t) {
+    var b = new TextEncoder().encode(t);
+    return crypto.subtle.digest('SHA-256', b).then(function (h) { return Array.prototype.map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
   /* Expulsão e banimento chegam ao vivo: o app volta para a tela de início com o aviso. */
   function watchSelf(uid) {
     var t0 = null;
     rtdb.ref(BASE + 'kicks/' + uid).on('value', function (s) {
       var v = s.val(), at = v && v.at || 0;
       if (t0 === null) { t0 = at; return; }
-      if (at > t0) { try { sessionStorage.setItem('fs.kicked', (v && v.why) || ''); } catch (e) {} location.reload(); }
+      if (at > t0) { try { sessionStorage.setItem('fs.kicked', (v && v.why) || ''); sessionStorage.removeItem('fs.flight'); } catch (e) {} location.reload(); }
     }, function () {});
     var b0 = null;
     rtdb.ref(BASE + 'bans/' + uid).on('value', function (s) {
       var v = s.val(), on = !!(v && v.until > Date.now());
       if (b0 === null) { b0 = on; return; }
-      if (on !== b0) location.reload();
+      if (on !== b0) { try { sessionStorage.removeItem('fs.flight'); } catch (e) {} location.reload(); }
     }, function () {});
   }
-  window.FS_AUTH = { app: app, auth: auth, rtdb: rtdb, root: BASE, ready: ready, mode: mode };
+  window.FS_AUTH = { app: app, auth: auth, rtdb: rtdb, root: BASE, ready: ready, mode: mode, flight: FL, setFlight: setFlight, claimHere: claimHere, sha: sha };
 
   /* Caminho estilo Firestore ("cockpit/main") -> chave segura no RTDB. */
   function key(s) { return String(s).replace(/[.#$\[\]]/g, '_'); }
   function ref(path) {
     var p = String(path).split('/').map(key).join('/');
-    return rtdb.ref((/^weather\//.test(p) ? BASE : ROOT) + p);
+    if (/^weather\//.test(p)) return rtdb.ref(BASE + p);
+    if (FL && FL.k && ROOT === BASE) {
+      // o jogo sempre se vê no "Voo 1"; aqui ele vai para os dados secretos do voo escolhido
+      var F = BASE + 'fd/' + FL.k + '/';
+      if (p === 'cockpit/main') return rtdb.ref(F + 'cockpit');
+      if (/^cockpit\//.test(p)) return rtdb.ref(F + 'x/' + p); // o antigo "Voo 2": vazio
+      if (/^pres51(\/|$)/.test(p)) return rtdb.ref(F + p);
+    }
+    if (/^diag67\//.test(p)) return rtdb.ref(BASE + p);
+    return rtdb.ref(ROOT + p);
   }
   function clean(v) { return v === undefined ? null : JSON.parse(JSON.stringify(v)); }
   /* update() do claude.ai junta objetos aninhados recursivamente (listas e valores simples substituem).
@@ -114,8 +173,8 @@
   var db = { doc: doc, collection: function (p) { return query(p); } };
 
   /* Sala ao vivo: presença de cada conexão, apagada sozinha quando o app fecha. */
-  function room(name, uid) {
-    var base = rtdb.ref(ROOT + '_rooms/' + key(name));
+  function room(name, uid, path) {
+    var base = rtdb.ref(path || (ROOT + '_rooms/' + key(name)));
     var me = base.push(), myId = me.key, mine = {}, subs = [], live = true;
     me.onDisconnect().remove();
     me.set({ by: uid, at: firebase.database.ServerValue.TIMESTAMP, p: {} });
@@ -138,7 +197,7 @@
         base.on('value', h); subs.push(h);
         return function () { base.off('value', h); };
       },
-      join: function (n) { return Promise.resolve(room(name + '~' + n, uid)); },
+      join: function (n) { return Promise.resolve(FL && FL.k ? room(n, uid, BASE + 'fd/' + FL.k + '/_rooms/' + key(n)) : room(name + '~' + n, uid)); },
       emit: function () { return Promise.resolve(); },
       on: function () { return function () {}; },
       leave: function () {
@@ -172,10 +231,11 @@
     use: function (n) {
       if (cache[n]) return cache[n];
       return cache[n] = mode.then(function (m) {
+        if (m.member && !FL) return new Promise(function () {}); // esperando a escolha do voo na tela de início
         var u = { uid: m.uid };
         if (n === 'db') return db;
         if (n === 'user') return user;
-        if (n === 'room') return m.member ? room('lobby', u.uid) : null;
+        if (n === 'room') return m.member && FL && FL.k ? room('lobby', u.uid) : null;
         return null;
       }, function () { return null; });
     }

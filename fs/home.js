@@ -24,6 +24,8 @@
   // então a tela de início não deve aparecer por cima. Lido aqui, antes do jogo apagar a marca.
   var RELOADED = false;
   try { var rw = JSON.parse(sessionStorage.getItem('fs.rl51w') || 'null'); RELOADED = !!(rw && typeof rw.t === 'number' && Date.now() - rw.t < 30000); } catch (e) {}
+  // acabou de escolher o voo (a escolha recarrega a página): vai direto para o jogo
+  try { var goT = +sessionStorage.getItem('fs.go') || 0; sessionStorage.removeItem('fs.go'); if (Date.now() - goT < 60000) RELOADED = true; } catch (e) {}
   var me = null; // usuário Firebase atual
   var MODE = null; // {member, anon, ban, admin, uid} vindo do adaptador
   function uid() { return me ? me.uid : 'local'; }
@@ -90,13 +92,128 @@
     if (!cur) return;
     var c = cur; cur = null; LS.del(CUR);
     if (c.air < 60) return; // menos de 1 min no ar não entra no diário
-    addEntry({
+    var e = {
       id: 'f' + c.t0.toString(36) + Math.random().toString(36).slice(2, 6), t0: c.t0, ac: c.ac, role: c.role, flt: c.flt,
       dep: c.dep || '—', arr: (st && st.gnd ? nearApt(st) : null) || c.arr || '—',
       air: Math.round(c.air), blk: Math.round(c.blk), ldg: c.ldg, st: why || 'ok'
-    });
+    };
+    if (c.r) { var rp = repFinal(c, st, e); if (rp) e.rep = rp; }
+    addEntry(e);
+    if (e.rep && why === 'ok' && c.role !== 'P') showReport(e);
   }
   if (cur) finish(null, 'interrompido'); // o app fechou no meio do voo da última vez
+
+  /* ---------- relatório de voo ---------- */
+  function fuel(st) { return (st.fL || 0) + (st.fR || 0); }
+  function angDiff(a, b) { var d = ((a - b) % 360 + 540) % 360 - 180; return d; }
+  function toXY(lat0, lon0, lat, lon) { var r = Math.PI / 180; return [(lon - lon0) * r * Math.cos(lat0 * r) * 6371000, (lat - lat0) * r * 6371000]; } // metros
+  function rwyAt(H, lat, lon, hdg) {
+    var R = H.rwys && H.rwys(); if (!R) return null;
+    var best = null;
+    Object.keys(R).forEach(function (a) {
+      (R[a] || []).forEach(function (w) {
+        if (!w || !w.thr || !w.far) return;
+        if (Math.abs(angDiff(w.hdg, hdg)) > 40) return;
+        var p = toXY(w.thr.lat, w.thr.lon, lat, lon), q = toXY(w.thr.lat, w.thr.lon, w.far.lat, w.far.lon);
+        var L = Math.hypot(q[0], q[1]) || 1, ux = q[0] / L, uy = q[1] / L;
+        var along = p[0] * ux + p[1] * uy, xt = Math.abs(p[0] * uy - p[1] * ux);
+        if (along < -9000 || along > L + 600 || xt > 250) return;
+        if (!best || xt < best.xt) best = { w: w, xt: xt };
+      });
+    });
+    return best && best.w;
+  }
+  function repStart(H, st, cfg, now) {
+    return { d: now, gw: Math.round(H.gw ? H.gw() || 0 : 0), pax: st.pax || 0, cgo: Math.round(st.cgo || 0), f0: fuel(st), ph: 0, s: [0, 0, 0], buf: [] };
+  }
+  function repTick(c, H, st, cfg, last, now, ds) {
+    var r = c.r, f = fuel(st);
+    if (!r.out && st.gnd && (st.ias || 0) > 3) { r.out = now; r.fOut = f; }
+    if (r.out || !st.gnd) r.s[r.ph] += ds;
+    if (st.gnd && (st.ias || 0) > 50 && r.ph === 0) r.roll = { lat: st.lat, lon: st.lon, hdg: st.hdg };
+    if (!st.gnd) {
+      // amostras dos últimos minutos para medir a aproximação final depois do pouso
+      if (!r.bt || now - r.bt > 700) { r.bt = now; r.buf.push([st.lat, st.lon, st.alt || 0, Math.round(st.ias || 0), Math.round(st.vs || 0)]); if (r.buf.length > 400) r.buf.shift(); }
+      r.lastVs = st.vs;
+    }
+    if (last && last.gnd && !st.gnd) { // decolagem (num toque e arremetida, vale a primeira)
+      if (!r.off) {
+        r.off = now; r.fOff = f;
+        r.to = { ias: Math.round(st.ias || 0), n1: Math.round(((st.n1L || 0) + (st.n1R || 0)) / 2 * 10) / 10, fl: cfg.flaps, pt: Math.round((H.pitch ? H.pitch() || 0 : 0) * 10) / 10 };
+        var w0 = r.roll ? rwyAt(H, r.roll.lat, r.roll.lon, r.roll.hdg) : rwyAt(H, st.lat, st.lon, st.hdg);
+        r.dRw = w0 ? w0.id : null;
+      }
+      r.ph = 1; r.on = null;
+    }
+    if (last && !last.gnd && st.gnd && c.wasAir) { // pouso (vale o último)
+      r.on = now; r.fOn = f; r.ph = 2;
+      var vs = typeof st.tdv === 'number' && st.tdv < 0 ? st.tdv : (r.lastVs || 0);
+      r.ld = { ias: Math.round(st.ias || 0), vs: Math.round(vs), fl: cfg.flaps, pt: Math.round((H.pitch ? H.pitch() || 0 : 0) * 10) / 10 };
+      var w = rwyAt(H, st.lat, st.lon, st.hdg);
+      r.aRw = w ? w.id : null;
+      r.ap = w ? approach(r.buf, w, st.alt || 0) : null;
+    }
+  }
+  // aproximação final: a amostra mais perto de 1,5 NM antes da cabeceira (≈ 500 ft numa rampa de 3°)
+  function approach(buf, w, elev) {
+    var q = toXY(w.thr.lat, w.thr.lon, w.far.lat, w.far.lon), L = Math.hypot(q[0], q[1]) || 1, ux = q[0] / L, uy = q[1] / L, best = null;
+    buf.forEach(function (b) {
+      var p = toXY(w.thr.lat, w.thr.lon, b[0], b[1]), along = -(p[0] * ux + p[1] * uy);
+      if (along < 900 || along > 9000) return;
+      var d = Math.abs(along - 2778);
+      if (!best || d < best.d) best = { d: d, b: b, along: along, xt: p[0] * uy - p[1] * ux };
+    });
+    if (!best || best.d > 1500) return null;
+    var b = best.b, gpi = best.along + 305, hgt = (b[2] - elev); // m até o ponto de toque; ft acima da pista
+    return { ias: b[3], vs: b[4], gs: Math.round((Math.atan2(hgt * 0.3048, gpi) * 180 / Math.PI - 3) * 10) / 10, loc: Math.round(Math.atan2(best.xt, best.along + 2000) * 180 / Math.PI * 10) / 10 };
+  }
+  function repFinal(c, st, e) {
+    var r = c.r; if (!r || !r.off) return null;
+    var fIn = st ? fuel(st) : (r.fOn || r.f0);
+    return {
+      d: r.d, pil: nick(), gw: r.gw, pax: r.pax, cgo: r.cgo, dRw: r.dRw || '', aRw: r.aRw || '',
+      out: r.out || 0, off: r.off || 0, on: r.on || 0, inn: Date.now(),
+      sT: Math.round(r.s[0]), sE: Math.round(r.s[1]), sI: Math.round(r.s[2]),
+      f0: Math.round(r.f0), fOff: Math.round(r.fOff || 0), fOn: Math.round(r.fOn || 0), fIn: Math.round(fIn),
+      to: r.to || null, ap: r.ap || null, ld: r.ld || null
+    };
+  }
+  function showReport(e) {
+    var r = e.rep; if (!r) return;
+    var old = document.getElementById('fsrep'); if (old) old.remove();
+    var z = function (t) { return t ? new Date(t).toISOString().slice(11, 16).replace(':', '') + 'Z' : '—'; };
+    var lb = function (v) { return v || v === 0 ? Math.round(v).toLocaleString('pt-BR') + ' lb <small>' + Math.round(v * 0.4536).toLocaleString('pt-BR') + ' kg</small>' : '—'; };
+    var dur = function (sec) { sec = Math.round(sec || 0); var h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h ? h + 'h' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
+    var n = function (v, u, dec) { return v || v === 0 ? (dec ? (+v).toFixed(dec).replace('.', ',') : Math.round(v)) + (u || '') : '—'; };
+    var sg = function (v, u) { return v || v === 0 ? (v > 0 ? '+' : '') + String(v).replace('.', ',') + u : '—'; };
+    var fl = function (v) { return v || v === 0 ? (v ? v + '°' : 'UP') : '—'; };
+    var grp = function (items) { return '<div class="fr-g">' + items.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>'; };
+    var used = r.f0 - r.fIn, t = r.to || {}, a = r.ap || {}, l = r.ld || {};
+    var d = document.createElement('div'); d.id = 'fsrep'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Relatório de voo');
+    d.innerHTML = '<div class="fr-box"><div class="fr-hd">RELATÓRIO DE VOO</div><div class="fr-bd">' +
+      '<div class="fr-sub">Diário técnico e de viagem da aeronave</div>' +
+      '<div class="fr-tags"><span><b>Data</b>' + new Date(r.d).toLocaleDateString('pt-BR') + '</span><span><b>Piloto</b>' + esc(r.pil) + ' · ' + esc(ROLE[e.role] || '') + '</span><span><b>Aeronave</b>Gulfstream ' + esc(e.ac) + '</span></div>' +
+      '<p class="fr-line">Voo: <b>' + esc(e.dep) + ' → ' + esc(e.arr) + '</b> · Pista de decolagem: <b>' + esc(r.dRw || '—') + '</b> · Pista de pouso: <b>' + esc(r.aRw || '—') + '</b></p>' +
+      '<p class="fr-line">Passageiros: <b>' + r.pax + '</b> · Carga: <b>' + lb(r.cgo) + '</b> · Peso bruto na saída: <b>' + lb(r.gw) + '</b></p>' +
+      '<div class="fr-sec">Resumo do voo</div><div class="fr-cols">' +
+      grp([['Saída do calço', z(r.out)], ['Decolagem', z(r.off)], ['Pouso', z(r.on)], ['Corte dos motores', z(r.inn)], ['Pousos', e.ldg || 0]]) +
+      grp([['Táxi de saída', dur(r.sT)], ['Em rota', dur(r.sE)], ['Táxi de chegada', dur(r.sI)], ['Calço a calço', dur(e.blk)], ['Tempo de voo', dur(e.air)]]) +
+      grp([['Combustível inicial', lb(r.f0)], ['Usado no táxi de saída', lb(r.f0 - r.fOff)], ['Usado em rota', lb(r.fOff - r.fOn)], ['Usado no táxi de chegada', lb(r.fOn - r.fIn)], ['Restante', lb(r.fIn)], ['Total usado', lb(used)]]) +
+      '</div>' +
+      '<div class="fr-sec">Parâmetros do voo</div><div class="fr-cols">' +
+      grp([['<i>Decolagem</i>', ''], ['Velocidade', n(t.ias, ' kt')], ['N1', n(t.n1, '%', 1)], ['Flaps', fl(t.fl)], ['Ângulo do nariz', n(t.pt, '°', 1)]]) +
+      grp([['<i>Aproximação final</i>', ''], ['Velocidade', n(a.ias, ' kt')], ['V/S', n(a.vs, ' ft/min')], ['Desvio da rampa (G/S)', sg(a.gs, '°')], ['Desvio do localizador (LOC)', sg(a.loc, '°')]]) +
+      grp([['<i>Pouso</i>', ''], ['Velocidade', n(l.ias, ' kt')], ['V/S no toque', n(l.vs, ' ft/min')], ['Flaps', fl(l.fl)], ['Ângulo do nariz', n(l.pt, '°', 1)]]) +
+      '</div><p class="fr-note">Aproximação final medida a 1,5 NM da cabeceira (cerca de 500 ft numa rampa de 3°). Horários em UTC; tempos de voo na velocidade da simulação.</p></div>' +
+      '<div class="fr-ft"><button data-r="leave">Sair do voo</button><button data-r="ok">Continuar</button></div></div>';
+    d.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-r]'); if (!b) return;
+      d.remove();
+      if (b.getAttribute('data-r') === 'leave') { if (FA && FA.flight) FA.setFlight(null); else showHome(); }
+    });
+    document.body.appendChild(d);
+  }
+  window.__fsReport = showReport;
 
   function recording() {
     var H = window.__fsHook;
@@ -104,6 +221,7 @@
     var seat = H.seat(); if (!ROLE[seat] || (H.seatSet && !H.seatSet())) return null;
     return H;
   }
+  var lsT = 0;
   function tick() {
     var now = Date.now(), H = recording();
     if (!H) { last = null; return; }
@@ -116,21 +234,25 @@
     var eng = (st.n1L || 0) > 15 || (st.n1R || 0) > 15, moving = (st.ias || 0) > 3;
     if (!cur && (!st.gnd || eng || moving)) {
       cur = { t0: now, ac: acType(f), role: H.seat(), flt: f, dep: st.gnd ? nearApt(st) : 'em voo', arr: null, air: 0, blk: 0, ldg: 0, wasAir: !st.gnd };
+      cur.r = repStart(H, st, cfg, now);
     }
+    if (cur && cur.r) repTick(cur, H, st, cfg, last, now, dt * rate);
     if (cur) {
       cur.blk += dt * rate;
       if (!st.gnd) { cur.air += dt * rate; cur.wasAir = true; }
       if (last && !last.gnd && st.gnd && cur.wasAir) { cur.ldg++; cur.arr = nearApt(st); }
       // calço: no chão, parado e motores cortados (ou freio de estacionamento) por 20 s depois de ter voado
-      if (st.gnd && cur.wasAir && !moving && (!eng || cfg.pbrake)) {
+      // motores cortados depois do pouso: fecha o voo na hora e mostra o relatório
+      if (cur && st.gnd && cur.wasAir && cur.ldg && !moving && (st.n1L || 0) < 5 && (st.n1R || 0) < 5) { finish(st, 'ok'); quietSince = 0; }
+      else if (st.gnd && cur.wasAir && !moving && (!eng || cfg.pbrake)) {
         if (!quietSince) quietSince = now;
         if (now - quietSince > 20000) { finish(st, 'ok'); quietSince = 0; }
       } else quietSince = 0;
-      if (cur) LS.set(CUR, cur);
+      if (cur && now - lsT > 2000) { LS.set(CUR, cur); lsT = now; }
     }
     last = p; last.st = st;
   }
-  setInterval(tick, 1000);
+  setInterval(tick, 250);
   window.addEventListener('pagehide', function () { if (cur) LS.set(CUR, cur); });
 
   /* ---------- interface ---------- */
@@ -176,6 +298,17 @@
     '#fsh .fh-flash{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:#3a1d1a;border:1px solid #ff8a7a;color:#ffe2dc;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}' +
     '#fsnotice{position:fixed;z-index:2147483600;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(620px,94vw);background:#10263a;border:1px solid #5cc8ff;color:#e8eef4;border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:14px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0008}' +
     '#fsnotice button{background:#5cc8ff;color:#04121d;border:0;border-radius:10px;padding:7px 12px;font-weight:700}' +
+    '#fsrep{position:fixed;inset:0;z-index:2147483500;background:#000a;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));font:13px/1.35 Inter,system-ui,sans-serif;color:#e8eef4}' +
+    '#fsrep .fr-box{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;background:#0b1622;border:1px solid #c9a96e66;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #000c}' +
+    '#fsrep .fr-hd{background:#050b12;color:#d8b878;text-align:center;font-weight:800;letter-spacing:.12em;font-size:17px;padding:10px}' +
+    '#fsrep .fr-bd{overflow:auto;padding:12px 16px}#fsrep .fr-sub{font-weight:700;letter-spacing:.04em;opacity:.8;margin-bottom:8px}' +
+    '#fsrep .fr-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}#fsrep .fr-tags span{border:1px solid #ffffff26;border-radius:10px;padding:5px 10px;background:#ffffff08}#fsrep .fr-tags b{color:#d8b878;margin-right:8px;font-weight:700}' +
+    '#fsrep .fr-line{margin:4px 0}#fsrep .fr-sec{margin:12px 0 6px;color:#d8b878;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px}' +
+    '#fsrep .fr-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}#fsrep .fr-g{border:1px solid #ffffff1f;border-radius:10px;overflow:hidden}' +
+    '#fsrep .fr-g div{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-bottom:1px solid #ffffff12}#fsrep .fr-g div:last-child{border-bottom:0}#fsrep .fr-g span{color:#c7d3de}#fsrep .fr-g i{font-style:normal;color:#d8b878;font-weight:700}' +
+    '#fsrep .fr-g b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#fsrep .fr-g b small{opacity:.6;font-weight:500;margin-left:4px}' +
+    '#fsrep .fr-note{opacity:.6;font-size:11.5px;margin:8px 0 0}#fsrep .fr-ft{display:flex;justify-content:space-around;gap:10px;padding:10px;background:#050b12}' +
+    '#fsrep .fr-ft button{min-width:150px;background:transparent;color:#e8eef4;border:1px solid #ffffffaa;border-radius:10px;padding:9px 16px;font-weight:800;letter-spacing:.04em}#fsrep .fr-ft button[data-r=ok]{background:#d8b878;color:#06121c;border-color:#d8b878}' +
     'body.plt #fsmenu{display:none}#fsmenu{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0c1622d9;color:#e8eef4;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;opacity:.8}';
 
 
@@ -196,6 +329,7 @@
       acctLine() + '</div>' +
       '<div class="fh-row">' + (FA ? (isEmail() ? '<button class="fh-btn" data-a="acct">Minha conta</button>' : '<button class="fh-btn fh-pri" data-a="signup">Criar conta</button><button class="fh-btn" data-a="signin">Entrar</button>') : '') +
       '<button class="fh-btn" data-a="nick">Apelido</button></div></div>' +
+      accessCard() +
       (MODE && MODE.admin ? '<div class="fh-card"><b>Administração</b><div class="fh-muted" style="margin:4px 0 10px">Jogadores online, mapa, expulsar, banir, diários e avisos.</div><button class="fh-btn fh-pri" data-a="admin">Painel do admin</button></div>' : '') +
       '</div></div>';
     var k = null; try { k = sessionStorage.getItem('fs.kicked'); } catch (e) {}
@@ -203,12 +337,16 @@
       try { sessionStorage.removeItem('fs.kicked'); } catch (e) {}
       flash('Você foi removido do voo pelo administrador.' + (k ? ' Motivo: ' + k : ''));
     }
+    var fm = null; try { fm = sessionStorage.getItem('fs.flash'); sessionStorage.removeItem('fs.flash'); } catch (e) {}
+    if (fm) flash(fm);
   }
   function acctLine() {
     if (!FA) return 'Sem servidor: o diário fica só neste aparelho.';
     if (MODE && MODE.ban) return '<span style="color:#ffb4a8">Você está banido do multiplayer até ' + esc(untilTxt(MODE.ban.until)) + (MODE.ban.why ? ' — motivo: ' + esc(MODE.ban.why) : '') + '. Você ainda pode voar sozinho.</span>';
-    if (isEmail()) return 'Multiplayer liberado. Suas horas ficam salvas na conta e aparecem em qualquer aparelho.';
-    return 'Sem conta você voa sozinho. Crie uma conta para voar com os outros e guardar suas horas.';
+    if (isEmail() && MODE && MODE.displaced) return 'Sua conta está aberta em outro aparelho. Aqui você voa sozinho.';
+    if (isEmail() && MODE && MODE.access) return 'Multiplayer liberado (código de acesso ativo). Suas horas ficam salvas na conta e aparecem em qualquer aparelho.';
+    if (isEmail()) return 'Para voar com os outros, ative o seu código de acesso. Sem código você voa sozinho. Suas horas ficam salvas na conta.';
+    return 'Sem conta você voa sozinho. Para voar com os outros: crie uma conta e ative um código de acesso.';
   }
   function untilTxt(t) { return t > 4e12 ? 'sem prazo' : new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
   function flash(txt) {
@@ -229,7 +367,7 @@
       var t = totals(list);
       var rows = list.map(function (e) {
         var d = new Date(e.t0);
-        return '<tr><td>' + d.toLocaleDateString('pt-BR') + '</td><td>' + esc(e.ac) + '</td><td>' + esc(e.dep) + ' → ' + esc(e.arr) + '</td><td>' + esc(ROLE[e.role] || e.role) + '</td><td>' + hm(e.air) + '</td><td>' + hm(e.blk) + '</td><td>' + (e.ldg || 0) + '</td><td class="fh-muted">' + (e.st === 'ok' ? '' : 'interrompido') + '</td></tr>';
+        return '<tr><td>' + d.toLocaleDateString('pt-BR') + '</td><td>' + esc(e.ac) + '</td><td>' + esc(e.dep) + ' → ' + esc(e.arr) + '</td><td>' + esc(ROLE[e.role] || e.role) + '</td><td>' + hm(e.air) + '</td><td>' + hm(e.blk) + '</td><td>' + (e.ldg || 0) + '</td><td class="fh-muted">' + (e.rep ? '<button class="fh-link" data-a="rep" data-v="' + esc(e.id) + '">Relatório</button>' : '') + (e.st === 'ok' ? '' : ' interrompido') + '</td></tr>';
       }).join('');
       $('.fh-bd', p).innerHTML =
         '<div class="fh-stats" style="max-width:520px;margin:0 0 12px"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + hm(t.blk) + '</b><span>calço a calço</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
@@ -304,8 +442,13 @@
     var a = b.getAttribute('data-a'), p = b.closest('.fh-pane');
     if (a === 'close') { p.remove(); render(); return; }
     if (a === 'fly') { showPickAc(); return; }
+    if (a === 'back') { hideHome(); return; }
+    if (a === 'leave') { FA.setFlight(null); return; }
+    if (a === 'claim') { FA.claimHere(); return; }
+    if (a === 'solo') { var pp = b.closest('.fh-pane'); go({ solo: true }, (pp && pp.__act) || 'g550', true); return; }
     if (a === 'ac') { if (p) p.remove(); pickMap(b.getAttribute('data-v')); return; }
     if (a === 'log') return showLog();
+    if (a === 'rep') { var en = localLog().filter(function (x) { return x.id === b.getAttribute('data-v'); })[0]; if (en) showReport(en); return; }
     if (a === 'acct') return showAcct();
     if (a === 'signup' || a === 'signin') { if (p) p.remove(); return showAuth(a); }
     if (a === 'nick') { if (p) p.remove(); return showNick(); }
@@ -355,12 +498,15 @@
   }, true);
   function inFlight() { var H = window.__fsHook; return !document.getElementById('mpl') && H && H.seatSet && H.seatSet(); }
   function afterMap() {
-    // espera a pessoa entrar no voo (código) e escolher a poltrona
+    if (MODE && MODE.member && PEND && !PEND.own) { showHome(); showFlights(); return; }
+    afterMapGo(); // voo sozinho: espera a poltrona e aplica avião e local
+  }
+  function afterMapGo() {
     var n = 0, iv = setInterval(function () {
       if (!PEND) { clearInterval(iv); return; }
       if (++n > 1800) { clearInterval(iv); PEND = null; return; }
       if (!inFlight()) return;
-      clearInterval(iv); setTimeout(applyPend, 2500); // deixa chegar a primeira foto do voo
+      clearInterval(iv); setTimeout(applyPend, 2500);
     }, 1000);
   }
   function crewOthers(f) {
@@ -374,7 +520,7 @@
   function applyPend() {
     var P = PEND; PEND = null; if (!P) return;
     var H = window.__fsHook, f = H ? H.flt() : '1';
-    if (!P.own && crewOthers(f) > 0) { note('O Voo ' + f + ' já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
+    if (!P.own && crewOthers(f) > 0) { note('Este voo já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
     var sel = document.getElementById('scn'), ld = document.getElementById('load');
     if (P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; })) { sel.value = P.scn; ld.click(); }
     var ac = document.getElementById('act50');
@@ -384,6 +530,124 @@
       setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
     }
   }
+
+  /* ---------- código de acesso (1 por conta) e voos com senha ---------- */
+  var FLT = FA && FA.flight || null;
+  function R(path) { return FA.rtdb.ref(FA.root + path); }
+  var TS = window.firebase ? firebase.database.ServerValue.TIMESTAMP : 0;
+  function accessCard() {
+    if (!FA || !MODE) return '';
+    var h = '';
+    if (FLT && (FLT.k || FLT.solo)) {
+      h += '<div class="fh-card"><b>' + (FLT.solo ? 'Voando sozinho' : 'Voo atual: ' + esc(FLT.name || '')) + '</b><div class="fh-muted" style="margin:4px 0 10px">' +
+        (FLT.solo ? 'Só você neste voo.' : 'O voo continua aberto enquanto houver alguém dentro. Sem ninguém por 35 minutos, ele some.') +
+        '</div><div class="fh-row"><button class="fh-btn fh-pri" data-a="back">Voltar ao voo</button><button class="fh-btn" data-a="leave">Sair do voo</button></div></div>';
+    }
+    if (MODE.displaced) {
+      h += '<div class="fh-card"><b>Conta aberta em outro aparelho</b><div class="fh-muted" style="margin:4px 0 10px">Cada código de acesso vale para uma pessoa, em um aparelho por vez. Se quiser usar a conta aqui, o outro aparelho sai do multiplayer.</div><button class="fh-btn fh-pri" data-a="claim">Usar neste aparelho</button></div>';
+    } else if (isEmail() && !MODE.access && !MODE.ban) {
+      h += '<div class="fh-card"><b>Código de acesso</b><div class="fh-muted" style="margin:4px 0 8px">O multiplayer é só para quem tem um código. Ele fica preso à sua conta e não serve para outra pessoa.</div>' +
+        '<form class="fh-code" autocomplete="off"><input name="c" placeholder="CFS-XXXXX-XXXXX" maxlength="24" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"><div class="fh-msg"></div><div class="fh-row"><button class="fh-btn fh-pri" type="submit">Ativar código</button></div></form></div>';
+    }
+    return h;
+  }
+  function normCode(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 13 && c.slice(0, 3) === 'CFS') c = c.slice(3); return c; }
+  function redeem(code, msg) {
+    var c = normCode(code), u = uid();
+    if (c.length !== 10) { msg.className = 'fh-msg'; msg.textContent = 'O código tem 10 letras e números (CFS-XXXXX-XXXXX).'; return; }
+    msg.className = 'fh-msg'; msg.textContent = 'Conferindo…';
+    FA.sha('cockpitfs:' + c).then(function (h) {
+      var red = R('redeemed/' + h);
+      return red.set(u).catch(function (e) {
+        // já resgatado: só segue se foi por esta mesma conta (ex.: a 2ª gravação falhou antes)
+        return red.once('value').then(function (s) { if (s.val() !== u) throw e; }, function () { throw e; });
+      }).then(function () { return R('access/' + u).set({ h: h, at: TS }); });
+    }).then(function () {
+      msg.className = 'fh-msg fh-ok'; msg.textContent = 'Código ativado! Recarregando…';
+      setTimeout(function () { location.reload(); }, 700);
+    }, function () { msg.className = 'fh-msg'; msg.textContent = 'Código inválido ou já usado por outra conta.'; });
+  }
+  var STALE = 35 * 60000;
+  function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+  function showFlights() {
+    var act = PEND && PEND.act || 'g550';
+    var p = pane('Escolha o voo',
+      '<div class="fh-fl"><div class="fh-muted">Carregando voos…</div></div>' +
+      '<div class="fh-card" style="margin-top:14px;max-width:560px"><b>Criar um voo</b><form class="fh-new" autocomplete="off">' +
+      '<label>Nome do voo</label><input name="n" maxlength="30" value="' + esc('Voo de ' + nick()) + '">' +
+      '<label>Senha do voo (mínimo 4 caracteres)</label><input name="p" type="password" minlength="4" maxlength="32" autocomplete="new-password" required>' +
+      '<div class="fh-msg"></div><div class="fh-row"><button class="fh-btn fh-pri" type="submit">Criar e entrar</button><button class="fh-btn" type="button" data-a="solo">Voar sozinho</button></div>' +
+      '<p class="fh-muted" style="margin-top:8px">Passe a senha só para quem vai voar com você. Todos precisam ter o próprio código de acesso. O voo some 35 minutos depois de ficar sem ninguém.</p></form></div>');
+    p.__act = act;
+    var ref = R('flights'), h = function (snap) {
+      var v = snap.val() || {}, now = Date.now(), rows = [];
+      Object.keys(v).forEach(function (id) {
+        var f = v[id] || {};
+        if (!(f.seen > now - STALE)) { R('flights/' + id).remove().catch(function () {}); return; }
+        rows.push([id, f]);
+      });
+      rows.sort(function (a, b) { return (b[1].seen || 0) - (a[1].seen || 0); });
+      var box = $('.fh-fl', p); if (!box) return;
+      box.innerHTML = rows.length ? rows.map(function (r) {
+        var f = r[1];
+        return '<div class="fh-card" style="margin-bottom:8px;max-width:560px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>' + esc(f.name || 'Voo') + '</b>' +
+          '<div class="fh-muted">' + esc(String(f.act || 'g550').toUpperCase()) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
+          '<form class="fh-join" data-id="' + esc(r[0]) + '" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha" style="width:120px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button></form></div><div class="fh-msg"></div></div>';
+      }).join('') : '<p class="fh-muted">Nenhum voo aberto agora. Crie um abaixo.</p>';
+    };
+    ref.on('value', h, function (e) { var box = $('.fh-fl', p); if (box) box.innerHTML = '<p class="fh-msg">Não foi possível ler os voos (' + esc(e && e.code || 'erro') + ').</p>'; });
+    var mo = new MutationObserver(function () { if (!p.isConnected) { ref.off('value', h); mo.disconnect(); } });
+    mo.observe(root, { childList: true });
+    p.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var f = ev.target, msg = f.parentNode.parentNode.querySelector('.fh-msg') || $('.fh-msg', f);
+      if (f.classList.contains('fh-new')) { msg = $('.fh-msg', f); createFlight(f.n.value.trim() || ('Voo de ' + nick()), f.p.value, act, msg); }
+      else if (f.classList.contains('fh-join')) joinFlight(f.getAttribute('data-id'), f.p.value, act, msg);
+    });
+  }
+  function go(fl, act, first) {
+    try { if (PEND && PEND.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: PEND.scn, t: Date.now(), first: !!first })); } catch (e) {}
+    FA.setFlight(fl, act);
+  }
+  function createFlight(name, pw, act, msg) {
+    if (String(pw).length < 4) { msg.className = 'fh-msg'; msg.textContent = 'A senha precisa ter pelo menos 4 caracteres.'; return; }
+    msg.className = 'fh-msg'; msg.textContent = 'Criando…';
+    var id = R('flights').push().key;
+    FA.sha(id + ':' + pw).then(function (k) {
+      return R('flights/' + id).set({ name: name.slice(0, 30), by: uid(), nick: nick(), act: act, at: TS, seen: TS })
+        .then(function () { return R('fkeys/' + id).set(k); })
+        .then(function () { return R('fd/' + k + '/meta').set({ id: id, at: TS }); })
+        .then(function () { go({ id: id, k: k, name: name.slice(0, 30) }, act, true); });
+    }).catch(function (e) { msg.className = 'fh-msg'; msg.textContent = 'Não foi possível criar o voo (' + ((e && e.code) || 'erro') + ').'; });
+  }
+  function joinFlight(id, pw, act, msg) {
+    msg.className = 'fh-msg'; msg.textContent = 'Conferindo a senha…';
+    FA.sha(id + ':' + pw).then(function (k) {
+      return R('fd/' + k + '/meta').once('value').then(function (s) {
+        var m = s.val();
+        if (!m || m.id !== id) throw { code: 'senha' };
+        return Promise.all([R('fd/' + k + '/_rooms/voo-1').once('value'), R('fd/' + k + '/cockpit/act').once('value'), R('flights/' + id + '/name').once('value')]);
+      }).then(function (r) {
+        var crew = r[0].numChildren(), fact = r[1].val() === 'g650' ? 'g650' : r[1].val() === 'g550' ? 'g550' : null;
+        // com gente dentro, entra no avião e no lugar do voo; vazio, valem as suas escolhas
+        go({ id: id, k: k, name: r[2].val() || 'Voo' }, crew ? (fact || act) : act, !crew);
+      });
+    }).catch(function (e) {
+      msg.className = 'fh-msg';
+      msg.textContent = e && e.code === 'senha' ? 'Senha incorreta.' : 'Não foi possível entrar (' + ((e && e.code) || 'erro') + ').';
+    });
+  }
+  // botão "Voo 1" do jogo: agora mostra o voo atual e a saída
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('#mpb'); if (!b || !FA) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    showHome();
+  }, true);
+  setInterval(function () {
+    var b = document.getElementById('mpb'); if (!b || !FA) return;
+    var t = FLT && FLT.k ? (FLT.name || 'Voo') : 'Sozinho';
+    if (b.textContent !== t) { b.textContent = t; b.title = 'Voo atual · sair do voo'; }
+  }, 1500);
 
   var menuBtn = null;
   function hideHome() {
@@ -405,12 +669,16 @@
     var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     root = document.createElement('div'); root.id = 'fsh'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Tela de início');
     root.addEventListener('click', onClick);
+    root.addEventListener('submit', function (ev) {
+      var f = ev.target; if (!f.classList || !f.classList.contains('fh-code')) return;
+      ev.preventDefault(); redeem(f.c.value, $('.fh-msg', f));
+    });
     document.body.appendChild(root);
     render();
     if (RELOADED) {
       hideHome();
       var pd = null; try { pd = JSON.parse(sessionStorage.getItem('fs.pend') || 'null'); sessionStorage.removeItem('fs.pend'); } catch (e) {}
-      if (pd && pd.scn && Date.now() - pd.t < 60000) { PEND = { phase: 'lobby', scn: pd.scn, act: null, own: 1 }; afterMap(); }
+      if (pd && pd.scn && Date.now() - pd.t < 60000) { PEND = { phase: 'lobby', scn: pd.scn, act: null, own: pd.first ? 1 : 0, after: 1 }; afterMapGo(); }
     }
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
     if (FA && FA.mode) FA.mode.then(function (m) { MODE = m; render(); }, function () {});
