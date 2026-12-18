@@ -20,6 +20,10 @@
 
   /* ---------- conta (Firebase Auth) ---------- */
   var FA = window.FS_AUTH || null;
+  // Recarga automática do próprio jogo (troca de avião, memória de vídeo): ele volta sozinho para o voo,
+  // então a tela de início não deve aparecer por cima. Lido aqui, antes do jogo apagar a marca.
+  var RELOADED = false;
+  try { var rw = JSON.parse(sessionStorage.getItem('fs.rl51w') || 'null'); RELOADED = !!(rw && typeof rw.t === 'number' && Date.now() - rw.t < 30000); } catch (e) {}
   var me = null; // usuário Firebase atual
   var MODE = null; // {member, anon, ban, admin, uid} vindo do adaptador
   function uid() { return me ? me.uid : 'local'; }
@@ -370,11 +374,13 @@
   function applyPend() {
     var P = PEND; PEND = null; if (!P) return;
     var H = window.__fsHook, f = H ? H.flt() : '1';
-    if (crewOthers(f) > 0) { note('O Voo ' + f + ' já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
+    if (!P.own && crewOthers(f) > 0) { note('O Voo ' + f + ' já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
     var sel = document.getElementById('scn'), ld = document.getElementById('load');
     if (P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; })) { sel.value = P.scn; ld.click(); }
     var ac = document.getElementById('act50');
     if (ac && P.act && ac.value !== P.act) {
+      // a troca de avião recarrega a página: guarda o local para reaplicar depois da recarga
+      try { if (P.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: P.scn, t: Date.now() })); } catch (e) {}
       setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
     }
   }
@@ -401,6 +407,11 @@
     root.addEventListener('click', onClick);
     document.body.appendChild(root);
     render();
+    if (RELOADED) {
+      hideHome();
+      var pd = null; try { pd = JSON.parse(sessionStorage.getItem('fs.pend') || 'null'); sessionStorage.removeItem('fs.pend'); } catch (e) {}
+      if (pd && pd.scn && Date.now() - pd.t < 60000) { PEND = { phase: 'lobby', scn: pd.scn, act: null, own: 1 }; afterMap(); }
+    }
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
     if (FA && FA.mode) FA.mode.then(function (m) { MODE = m; render(); }, function () {});
     if (FA) watchNotice();

@@ -59,6 +59,18 @@
     return rtdb.ref((/^weather\//.test(p) ? BASE : ROOT) + p);
   }
   function clean(v) { return v === undefined ? null : JSON.parse(JSON.stringify(v)); }
+  /* update() do claude.ai junta objetos aninhados recursivamente (listas e valores simples substituem).
+     O update() do RTDB só junta o 1º nível: {ctl:{hgo:1}} apagaria o resto de ctl. Por isso vira
+     caminhos: {"ctl/hgo":1}. */
+  function flat(v, pre, out) {
+    out = out || {};
+    for (var k in v) {
+      var x = v[k], p = (pre ? pre + '/' : '') + key(k);
+      if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length) flat(x, p, out);
+      else if (!(x && typeof x === 'object' && !Array.isArray(x))) out[p] = x;
+    }
+    return out;
+  }
   function err(e) { var x = new Error(e && e.message || 'erro'); x.code = (e && e.code) || 'unavailable'; return x; }
 
   function docSnap(id, s) {
@@ -72,7 +84,7 @@
       id: id, path: path,
       get: function () { return r.once('value').then(function (s) { return docSnap(id, s); }, function (e) { throw err(e); }); },
       set: function (d) { return r.set(clean(d)).catch(function (e) { throw err(e); }); },
-      update: function (d) { return r.update(clean(d)).catch(function (e) { throw err(e); }); },
+      update: function (d) { return r.update(flat(clean(d))).catch(function (e) { throw err(e); }); },
       delete: function () { return r.remove().catch(function (e) { throw err(e); }); },
       onSnapshot: function (cb, onErr) {
         var h = function (s) { try { cb(docSnap(id, s)); } catch (e) { console.error(e); } };
