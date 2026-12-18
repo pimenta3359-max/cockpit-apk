@@ -1,0 +1,37 @@
+name: "Firebase: regras e admin"
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "O que fazer"
+        type: choice
+        options: [admin, regras, remover]
+        default: admin
+      uid:
+        description: "Seu ID de piloto (app → Minha conta). Não é o e-mail."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-admin
+
+jobs:
+  firebase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aplicar no Firebase
+        env:
+          ACAO: ${{ inputs.acao }}
+          UID_PILOTO: ${{ inputs.uid }}
+          FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/admin.js

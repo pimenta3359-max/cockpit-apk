@@ -1,0 +1,76 @@
+{
+  "rules": {
+    "fs": {
+      ".read": "auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)",
+      "weather": {
+        ".read": "auth != null",
+        ".write": false
+      },
+      "notice": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('fs/admins/'+auth.uid).val() === true"
+      },
+      "admins": {
+        ".write": false,
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      },
+      "bans": {
+        ".write": "auth != null && root.child('fs/admins/'+auth.uid).val() === true",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      },
+      "kicks": {
+        ".write": "auth != null && root.child('fs/admins/'+auth.uid).val() === true",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      },
+      "solo": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "pres51": {
+            ".indexOn": [
+              "f"
+            ]
+          }
+        }
+      },
+      "cockpit": {
+        ".write": "(auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true)"
+      },
+      "pres51": {
+        ".write": "auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)",
+        ".indexOn": [
+          "f"
+        ]
+      },
+      "_rooms": {
+        "$room": {
+          ".indexOn": [
+            "at"
+          ],
+          "$conn": {
+            ".write": "((auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)) && (!data.exists() || data.child('by').val() === auth.uid)) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true)"
+          }
+        }
+      },
+      "_profiles": {
+        "$uid": {
+          ".write": "(auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)) && auth.uid === $uid"
+        }
+      },
+      "pilots": {
+        "$uid": {
+          ".write": "auth != null && ((auth.uid === $uid && auth.token.email != null) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true))"
+        }
+      },
+      "$other": {
+        ".write": "auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now)"
+      }
+    }
+  }
+}
