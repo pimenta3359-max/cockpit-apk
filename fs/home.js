@@ -275,6 +275,8 @@
     '#fsh .fh-fly{align-self:center !important;background:linear-gradient(180deg,#e2c487,#c49a52) !important;color:#1a1408 !important;box-shadow:0 8px 28px #c49a5255 !important}' +
     '#fsh .fh-fly{position:relative;align-self:flex-start;background:#5cc8ff;color:#04121d;border:0;border-radius:14px;padding:14px 34px;font-weight:800;font-size:19px;box-shadow:0 8px 28px #5cc8ff55}' +
     '#fsh .fh-fly:active{transform:scale(.97)}' +
+    '#fsh .fh-crews{position:relative;margin-top:10px;background:#0b1622b3;color:#e2c487;border:1px solid #c9a96e88;border-radius:12px;padding:9px 18px;font-weight:700;font-size:14.5px}#fsh .fh-crews:active{transform:scale(.97)}' +
+    '#fsh .fh-live{color:#6fe39a;font-weight:700;white-space:nowrap}#fsh .fh-crc{margin:0 0 10px}#fsh .fh-crw .fh-msg:empty{display:none}' +
     '#fsh .fh-side{display:flex;flex-direction:column;gap:12px;min-width:0}' +
     '#fsh .fh-card{background:#ffffff0a;border:1px solid #ffffff1a;border-radius:16px;padding:14px}' +
     '#fsh .fh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}' +
@@ -322,6 +324,7 @@
       '<button class="fh-acct" data-a="acct"><span class="fh-av">' + esc(nick().slice(0, 1).toUpperCase()) + '</span><span style="text-align:left">' + esc(nick()) + '<small>' + who + '</small></span></button></div>' +
       '<div class="fh-main"><div class="fh-hero"><img class="fh-emb" src="fs/img/emblem.webp" alt="">' +
       '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
+      '<button class="fh-crews" data-a="crews">Tripulações disponíveis</button>' +
       '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · multicrew</div></div>' +
       '<div class="fh-side"><div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
       '<div class="fh-stats"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + t.n + '</b><span>voos</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
@@ -458,6 +461,7 @@
     var a = b.getAttribute('data-a'), p = b.closest('.fh-pane');
     if (a === 'close') { p.remove(); render(); return; }
     if (a === 'fly') { if (gate()) return; showPickAc(); return; }
+    if (a === 'crews') { if (!FA) { flash('Sem servidor: as tripulações aparecem só com o multiplayer ligado.'); return; } if (gate()) return; showCrews(); return; }
     if (a === 'back') { if (gate()) return; hideHome(); return; }
     if (a === 'leave') { FA.setFlight(null); return; }
     if (a === 'claim') { FA.claimHere(); return; }
@@ -624,6 +628,60 @@
       var f = ev.target, msg = f.parentNode.parentNode.querySelector('.fh-msg') || $('.fh-msg', f);
       if (f.classList.contains('fh-new')) { msg = $('.fh-msg', f); createFlight(f.n.value.trim() || ('Voo de ' + nick()), f.p.value, act, msg); }
       else if (f.classList.contains('fh-join')) joinFlight(f.getAttribute('data-id'), f.p.value, act, msg);
+    });
+  }
+  /* ---------- Tripulações disponíveis: voos abertos agora ----------
+   * Lista ao vivo dos voos criados por jogadores que ainda não sumiram (35 min sem ninguém).
+   * Quem está dentro atualiza o voo a cada minuto: assim dá para dizer se há tripulação a bordo. */
+  var LIVE = 150000;
+  function showCrews() {
+    var p = pane('Tripulações disponíveis',
+      '<p class="fh-muted fh-crc">Carregando voos…</p><div class="fh-crw"></div>' +
+      '<p class="fh-muted" style="margin-top:10px;max-width:560px">Para entrar, peça a senha a quem criou o voo. Com tripulação a bordo, você entra no avião e no lugar onde ele já está.</p>' +
+      '<div class="fh-row" style="margin-top:8px"><button class="fh-btn fh-pri" data-a="fly">Criar um voo</button></div>');
+    var rows = {}, ref = R('flights');
+    var h = function (snap) {
+      var v = snap.val() || {}, now = Date.now(), list = [];
+      Object.keys(v).forEach(function (id) { var f = v[id] || {}; if (f.seen > now - STALE && f.by) list.push([id, f]); });
+      list.sort(function (a, b) {
+        var la = now - (a[1].seen || 0) < LIVE, lb = now - (b[1].seen || 0) < LIVE;
+        return la !== lb ? (la ? -1 : 1) : (b[1].seen || 0) - (a[1].seen || 0);
+      });
+      var box = $('.fh-crw', p), cnt = $('.fh-crc', p); if (!box) return;
+      var nLive = list.filter(function (r) { return now - (r[1].seen || 0) < LIVE; }).length;
+      cnt.textContent = list.length ? (list.length === 1 ? '1 voo aberto' : list.length + ' voos abertos') + ' · ' + (nLive === 1 ? '1 com tripulação a bordo agora' : nLive + ' com tripulação a bordo agora') : 'Nenhum voo aberto agora.';
+      var keep = {};
+      list.forEach(function (r) {
+        var id = r[0], f = r[1], el = rows[id]; keep[id] = 1;
+        if (!el) {
+          el = document.createElement('div'); el.className = 'fh-card'; el.style.cssText = 'margin-bottom:8px;max-width:560px';
+          el.innerHTML = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b class="fh-cn"></b><span class="fh-ct"></span><div class="fh-muted fh-cm"></div></div>' +
+            '<form class="fh-join" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha do voo" style="width:130px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button></form></div><div class="fh-msg"></div>';
+          $('form', el).setAttribute('data-id', id);
+          rows[id] = el;
+        }
+        el.__f = f;
+        $('.fh-cn', el).textContent = f.name || 'Voo';
+        $('.fh-ct', el).innerHTML = f.by === uid() ? ' <span class="fh-tag">Seu voo</span>' : '';
+        var live = now - (f.seen || 0) < LIVE, left = Math.max(1, Math.round((STALE - (now - (f.seen || 0))) / 60000));
+        $('.fh-cm', el).innerHTML = esc(String(f.act || 'g550').toUpperCase()) + ' · criado por ' + esc(f.nick || '?') + ' · ' +
+          (live ? '<span class="fh-live">● tripulação a bordo</span>' : 'sem ninguém ' + ago(f.seen) + ' · fecha em ' + left + ' min');
+        box.appendChild(el); // mantém a ordem; mover o cartão não apaga a senha digitada
+      });
+      Object.keys(rows).forEach(function (id) { if (!keep[id]) { rows[id].remove(); delete rows[id]; } });
+    };
+    ref.on('value', h, function (e) { var c = $('.fh-crc', p); if (c) c.textContent = 'Não foi possível ler os voos (' + ((e && e.code) || 'erro') + ').'; });
+    // atualiza "há X min" e quem ainda está a bordo mesmo sem mudança no servidor
+    var tick = setInterval(function () { if (!p.isConnected) return; ref.once('value').then(h, function () {}); }, 30000);
+    var mo = new MutationObserver(function () { if (!p.isConnected) { ref.off('value', h); clearInterval(tick); mo.disconnect(); } });
+    mo.observe(root, { childList: true });
+    p.addEventListener('submit', function (ev) {
+      var f = ev.target; if (!f.classList || !f.classList.contains('fh-join')) return;
+      ev.preventDefault();
+      var id = f.getAttribute('data-id'), card = rows[id], msg = card && $('.fh-msg', card);
+      if (!msg) return;
+      PEND = null;
+      joinFlight(id, f.p.value, (card.__f && card.__f.act) || 'g550', msg);
     });
   }
   function go(fl, act, first) {
