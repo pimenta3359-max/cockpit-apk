@@ -4,6 +4,8 @@
 //   ACAO=admin UID=...   regras + marca fs/admins/<UID> = true
 //   ACAO=remover UID=... tira fs/admins/<UID>
 //   ACAO=codigos LISTA="n:hash,..."  grava fs/codes/<hash> = {n} (só a impressão do código, nunca o código)
+//   ACAO=falhas CHAVE=<chave pública PEM em base64>  lê fs/diag67 (registro de falhas dos aparelhos) e
+//                        imprime só o conteúdo CRIPTOGRAFADO com essa chave (o log do Actions é público)
 // Credencial: o mesmo segredo do clima (FIREBASE_DB_SECRET ou FIREBASE_SA). Nada de chave no código.
 'use strict';
 const fs = require('fs');
@@ -13,6 +15,7 @@ const DB = process.env.FIREBASE_DB_URL || 'https://cockpit-fs-decc7-default-rtdb
 const ACAO = (process.env.ACAO || '').trim();
 const UID = (process.env.UID_PILOTO || '').trim();
 const LISTA = (process.env.LISTA || '').trim();
+const CHAVE = (process.env.CHAVE || '').trim();
 
 let auth = '', headers = {};
 async function cred() {
@@ -47,7 +50,7 @@ async function regras() {
 
 (async () => {
   if (UID) console.log('::add-mask::' + UID);
-  if (!['regras', 'admin', 'remover', 'codigos'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
+  if (!['regras', 'admin', 'remover', 'codigos', 'falhas'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
   if ((ACAO === 'admin' || ACAO === 'remover') && !/^[A-Za-z0-9]{20,64}$/.test(UID))
     throw new Error('ID de piloto inválido. Copie em Minha conta → "Seu ID de piloto" (não é o e-mail).');
   await cred();
@@ -72,5 +75,20 @@ async function regras() {
     await call('PATCH', 'fs/codes', novo);
     const total = Object.keys(JSON.parse(await call('GET', 'fs/codes')) || {}).length;
     console.log(Object.keys(novo).length + ' códigos gravados (total no banco: ' + total + ').');
+  }
+  if (ACAO === 'falhas') {
+    // Nada legível vai para o log: AES-256-GCM com chave aleatória, e essa chave cifrada com RSA-OAEP.
+    const crypto = require('crypto');
+    const pub = crypto.createPublicKey(Buffer.from(CHAVE, 'base64').toString('utf8'));
+    const dados = Buffer.from(await call('GET', 'fs/diag67'), 'utf8');
+    const k = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', k, iv);
+    const d = Buffer.concat([c.update(dados), c.final()]);
+    const pacote = Buffer.from(JSON.stringify({
+      k: crypto.publicEncrypt({ key: pub, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, k).toString('base64'),
+      iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), d: d.toString('base64') })).toString('base64');
+    console.log('Registro de falhas lido e criptografado (' + pacote.length + ' caracteres):');
+    for (let i = 0; i < pacote.length; i += 4000) console.log('CIFRA ' + pacote.slice(i, i + 4000));
+    console.log('FIM');
   }
 })().catch((e) => { console.log('::error::' + e.message); process.exit(1); });

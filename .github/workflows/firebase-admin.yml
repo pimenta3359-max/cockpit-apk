@@ -6,7 +6,7 @@ on:
       acao:
         description: "O que fazer"
         type: choice
-        options: [admin, regras, remover, codigos]
+        options: [admin, regras, remover, codigos, falhas]
         default: admin
       uid:
         description: "Seu ID de piloto (app → Minha conta). Não é o e-mail."
@@ -14,6 +14,10 @@ on:
         default: ""
       lista:
         description: "Só para 'codigos': n:hash separados por vírgula"
+        required: false
+        default: ""
+      chave:
+        description: "Só para 'falhas': chave pública (PEM em base64) para criptografar o registro"
         required: false
         default: ""
 
@@ -37,6 +41,7 @@ jobs:
           ACAO: ${{ inputs.acao }}
           UID_PILOTO: ${{ inputs.uid }}
           LISTA: ${{ inputs.lista }}
+          CHAVE: ${{ inputs.chave }}
           FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/admin.js
