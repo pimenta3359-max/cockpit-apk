@@ -36,6 +36,10 @@
   /* Modo da sessão: multiplayer só para conta por e-mail com código de acesso resgatado (ou admin),
    * sem banimento e aberta só neste aparelho. Os outros voam sozinhos, num espaço só seu (fs/solo/<uid>). */
   function once(p) { return rtdb.ref(BASE + p).once('value').then(function (s) { return s.val(); }, function () { return null; }); }
+  // hora do servidor (o relógio do aparelho pode estar errado): usada no desempate de poltronas
+  var srvOff = 0;
+  try { rtdb.ref('.info/serverTimeOffset').on('value', function (s) { srvOff = +s.val() || 0; }); } catch (e) {}
+  window.__srvNow = function () { return Date.now() + srvOff; };
   var mode = ready.then(function (u) {
     return Promise.all([once('bans/' + u.uid), once('admins/' + u.uid), u.isAnonymous ? null : once('access/' + u.uid)]).then(function (r) {
       var ban = r[0] && r[0].until > Date.now() ? r[0] : null;
