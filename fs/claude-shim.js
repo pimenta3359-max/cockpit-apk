@@ -42,6 +42,7 @@
       var admin = r[1] === true && !u.isAnonymous, access = !!r[2] || admin;
       var m = { uid: u.uid, anon: !!u.isAnonymous, ban: ban, admin: admin, access: access, displaced: DISPLACED && access && !ban };
       m.member = !u.isAnonymous && !ban && access && !DISPLACED;
+      if (!m.member && FL && FL.k) { FL = null; try { sessionStorage.removeItem('fs.flight'); } catch (e) {} if (window.FS_AUTH) window.FS_AUTH.flight = null; }
       if (!m.member || (FL && FL.solo)) ROOT = BASE + 'solo/' + u.uid + '/';
       if (!u.isAnonymous) watchSelf(u.uid);
       if (m.member) claimSession(u.uid);
@@ -70,6 +71,14 @@
     var r = rtdb.ref(BASE + 'flights/' + FL.id + '/seen');
     var go = function () { r.set(firebase.database.ServerValue.TIMESTAMP).catch(function () {}); };
     go(); setInterval(go, 60000);
+    // o criador apagou o voo (ou o admin encerrou): volta para a escolha de voos
+    var had = false;
+    rtdb.ref(BASE + 'flights/' + FL.id + '/by').on('value', function (s) {
+      if (s.exists()) { had = true; return; }
+      if (!had) return;
+      try { sessionStorage.removeItem('fs.flight'); sessionStorage.setItem('fs.flash', 'Este voo foi encerrado pelo criador.'); } catch (e) {}
+      location.reload();
+    }, function () {});
   }
   function setFlight(f, act) {
     try {

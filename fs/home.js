@@ -291,6 +291,7 @@
     '#fsh input{width:100%;background:#0b1520;border:1px solid #ffffff2e;border-radius:10px;padding:11px 12px;color:#e8eef4;font:inherit;margin:4px 0 10px}' +
     '#fsh label{font-size:13px;opacity:.8}#fsh form{max-width:420px}' +
     '#fsh .fh-msg{min-height:20px;font-size:13px;color:#ffd27a;margin:4px 0 8px}#fsh .fh-msg.fh-ok{color:#8ee6a6}' +
+    '#fsh .fh-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#06121c;background:#d8b878;border-radius:999px;padding:1px 8px;vertical-align:2px}' +
     '#fsh .fh-link{background:none;border:0;color:#d8b878;padding:0;text-decoration:underline}' +
     '#fsh .fh-acs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:760px}' +
     '#fsh .fh-ac{text-align:left;background:linear-gradient(160deg,#1d3550,#0c1622);border:1px solid #ffffff26;border-radius:16px;padding:18px}' +
@@ -342,11 +343,26 @@
   }
   function acctLine() {
     if (!FA) return 'Sem servidor: o diário fica só neste aparelho.';
-    if (MODE && MODE.ban) return '<span style="color:#ffb4a8">Você está banido do multiplayer até ' + esc(untilTxt(MODE.ban.until)) + (MODE.ban.why ? ' — motivo: ' + esc(MODE.ban.why) : '') + '. Você ainda pode voar sozinho.</span>';
-    if (isEmail() && MODE && MODE.displaced) return 'Sua conta está aberta em outro aparelho. Aqui você voa sozinho.';
-    if (isEmail() && MODE && MODE.access) return 'Multiplayer liberado (código de acesso ativo). Suas horas ficam salvas na conta e aparecem em qualquer aparelho.';
-    if (isEmail()) return 'Para voar com os outros, ative o seu código de acesso. Sem código você voa sozinho. Suas horas ficam salvas na conta.';
-    return 'Sem conta você voa sozinho. Para voar com os outros: crie uma conta e ative um código de acesso.';
+    if (MODE && MODE.ban) return '<span style="color:#ffb4a8">Você está banido até ' + esc(untilTxt(MODE.ban.until)) + (MODE.ban.why ? ' — motivo: ' + esc(MODE.ban.why) : '') + '.</span>';
+    if (isEmail() && MODE && MODE.displaced) return 'Sua conta está aberta em outro aparelho. Toque em “Usar neste aparelho” para voar aqui.';
+    if (isEmail() && MODE && MODE.access) return 'Código de acesso ativo. Suas horas ficam salvas na conta e aparecem em qualquer aparelho.';
+    if (isEmail()) return 'Para voar, ative o seu código de acesso no cartão “Código de acesso”.';
+    return 'Para voar, crie uma conta com e-mail e ative o seu código de acesso.';
+  }
+  /* Sem código de acesso (ou banido, ou com a conta aberta em outro aparelho) não se voa: fica na tela de início. */
+  function locked() { return !!FA && !(MODE && MODE.member); }
+  function gateMsg() {
+    if (!MODE) return 'Conectando ao servidor… tente de novo em instantes.';
+    if (MODE.ban) return 'Você está banido até ' + untilTxt(MODE.ban.until) + '.';
+    if (MODE.displaced) return 'Sua conta está aberta em outro aparelho. Toque em “Usar neste aparelho” para voar aqui.';
+    if (MODE.anon || !isEmail()) return 'Para voar, crie uma conta com e-mail e ative o seu código de acesso.';
+    return 'Para voar, ative o seu código de acesso no cartão “Código de acesso”.';
+  }
+  function gate() {
+    if (!locked()) return false;
+    flash(gateMsg());
+    var c = root && root.querySelector('.fh-code input'); if (c) { try { c.scrollIntoView({ block: 'center' }); c.focus(); } catch (e) {} }
+    return true;
   }
   function untilTxt(t) { return t > 4e12 ? 'sem prazo' : new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
   function flash(txt) {
@@ -441,10 +457,11 @@
     var b = ev.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), p = b.closest('.fh-pane');
     if (a === 'close') { p.remove(); render(); return; }
-    if (a === 'fly') { showPickAc(); return; }
-    if (a === 'back') { hideHome(); return; }
+    if (a === 'fly') { if (gate()) return; showPickAc(); return; }
+    if (a === 'back') { if (gate()) return; hideHome(); return; }
     if (a === 'leave') { FA.setFlight(null); return; }
     if (a === 'claim') { FA.claimHere(); return; }
+    if (a === 'delf') { deleteFlight(b.getAttribute('data-v')); return; }
     if (a === 'solo') { var pp = b.closest('.fh-pane'); go({ solo: true }, (pp && pp.__act) || 'g550', true); return; }
     if (a === 'ac') { if (p) p.remove(); pickMap(b.getAttribute('data-v')); return; }
     if (a === 'log') return showLog();
@@ -538,7 +555,7 @@
   function accessCard() {
     if (!FA || !MODE) return '';
     var h = '';
-    if (FLT && (FLT.k || FLT.solo)) {
+    if (FLT && (FLT.solo || (FLT.k && MODE && MODE.member))) {
       h += '<div class="fh-card"><b>' + (FLT.solo ? 'Voando sozinho' : 'Voo atual: ' + esc(FLT.name || '')) + '</b><div class="fh-muted" style="margin:4px 0 10px">' +
         (FLT.solo ? 'Só você neste voo.' : 'O voo continua aberto enquanto houver alguém dentro. Sem ninguém por 35 minutos, ele some.') +
         '</div><div class="fh-row"><button class="fh-btn fh-pri" data-a="back">Voltar ao voo</button><button class="fh-btn" data-a="leave">Sair do voo</button></div></div>';
@@ -546,7 +563,7 @@
     if (MODE.displaced) {
       h += '<div class="fh-card"><b>Conta aberta em outro aparelho</b><div class="fh-muted" style="margin:4px 0 10px">Cada código de acesso vale para uma pessoa, em um aparelho por vez. Se quiser usar a conta aqui, o outro aparelho sai do multiplayer.</div><button class="fh-btn fh-pri" data-a="claim">Usar neste aparelho</button></div>';
     } else if (isEmail() && !MODE.access && !MODE.ban) {
-      h += '<div class="fh-card"><b>Código de acesso</b><div class="fh-muted" style="margin:4px 0 8px">O multiplayer é só para quem tem um código. Ele fica preso à sua conta e não serve para outra pessoa.</div>' +
+      h += '<div class="fh-card"><b>Código de acesso</b><div class="fh-muted" style="margin:4px 0 8px">O simulador é só para quem tem um código. Ele fica preso à sua conta e não serve para outra pessoa.</div>' +
         '<form class="fh-code" autocomplete="off"><input name="c" placeholder="CFS-XXXXX-XXXXX" maxlength="24" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"><div class="fh-msg"></div><div class="fh-row"><button class="fh-btn fh-pri" type="submit">Ativar código</button></div></form></div>';
     }
     return h;
@@ -577,7 +594,7 @@
       '<label>Nome do voo</label><input name="n" maxlength="30" value="' + esc('Voo de ' + nick()) + '">' +
       '<label>Senha do voo (mínimo 4 caracteres)</label><input name="p" type="password" minlength="4" maxlength="32" autocomplete="new-password" required>' +
       '<div class="fh-msg"></div><div class="fh-row"><button class="fh-btn fh-pri" type="submit">Criar e entrar</button><button class="fh-btn" type="button" data-a="solo">Voar sozinho</button></div>' +
-      '<p class="fh-muted" style="margin-top:8px">Passe a senha só para quem vai voar com você. Todos precisam ter o próprio código de acesso. O voo some 35 minutos depois de ficar sem ninguém.</p></form></div>');
+      '<p class="fh-muted" style="margin-top:8px">Passe a senha só para quem vai voar com você. Todos precisam ter o próprio código de acesso. O voo some 35 minutos depois de ficar sem ninguém. Cada código pode ter até 2 voos abertos ao mesmo tempo.</p><p class="fh-muted fh-lim"></p></form></div>');
     p.__act = act;
     var ref = R('flights'), h = function (snap) {
       var v = snap.val() || {}, now = Date.now(), rows = [];
@@ -588,11 +605,15 @@
       });
       rows.sort(function (a, b) { return (b[1].seen || 0) - (a[1].seen || 0); });
       var box = $('.fh-fl', p); if (!box) return;
+      var nMine = rows.filter(function (r) { return r[1].by === uid(); }).length, lim = $('.fh-lim', p);
+      if (lim) lim.textContent = 'Seus voos abertos: ' + nMine + ' de ' + MAXF + '.';
       box.innerHTML = rows.length ? rows.map(function (r) {
-        var f = r[1];
+        var f = r[1], mine = f.by === uid();
         return '<div class="fh-card" style="margin-bottom:8px;max-width:560px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>' + esc(f.name || 'Voo') + '</b>' +
+          (mine ? ' <span class="fh-tag">Seu voo</span>' : '') +
           '<div class="fh-muted">' + esc(String(f.act || 'g550').toUpperCase()) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
-          '<form class="fh-join" data-id="' + esc(r[0]) + '" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha" style="width:120px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button></form></div><div class="fh-msg"></div></div>';
+          '<form class="fh-join" data-id="' + esc(r[0]) + '" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha do voo" style="width:130px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button>' +
+          (mine ? '<button class="fh-btn" type="button" data-a="delf" data-v="' + esc(r[0]) + '">Apagar</button>' : '') + '</form></div><div class="fh-msg"></div></div>';
       }).join('') : '<p class="fh-muted">Nenhum voo aberto agora. Crie um abaixo.</p>';
     };
     ref.on('value', h, function (e) { var box = $('.fh-fl', p); if (box) box.innerHTML = '<p class="fh-msg">Não foi possível ler os voos (' + esc(e && e.code || 'erro') + ').</p>'; });
@@ -609,16 +630,48 @@
     try { if (PEND && PEND.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: PEND.scn, t: Date.now(), first: !!first })); } catch (e) {}
     FA.setFlight(fl, act);
   }
+  // cada conta (código) mantém no máximo 2 voos abertos: vagas myf/<uid>/0 e /1
+  var MAXF = 2;
+  function mySlots() {
+    return R('myf/' + uid()).once('value').then(function (s) {
+      var v = s.val() || {}, ids = [];
+      for (var i = 0; i < MAXF; i++) ids.push(v[i] || null);
+      return Promise.all(ids.map(function (id) { return id ? R('flights/' + id).once('value').then(function (x) { return x.val(); }) : null; }))
+        .then(function (fs) { return ids.map(function (id, i) { return { slot: String(i), id: id, f: fs[i] }; }); });
+    });
+  }
   function createFlight(name, pw, act, msg) {
     if (String(pw).length < 4) { msg.className = 'fh-msg'; msg.textContent = 'A senha precisa ter pelo menos 4 caracteres.'; return; }
     msg.className = 'fh-msg'; msg.textContent = 'Criando…';
-    var id = R('flights').push().key;
-    FA.sha(id + ':' + pw).then(function (k) {
-      return R('flights/' + id).set({ name: name.slice(0, 30), by: uid(), nick: nick(), act: act, at: TS, seen: TS })
+    var id = R('flights').push().key, now = Date.now();
+    mySlots().then(function (sl) {
+      var free = sl.filter(function (x) { return !x.id || !x.f || !(x.f.seen > now - STALE); })[0];
+      if (!free) throw { code: 'limite' };
+      return FA.sha(id + ':' + pw).then(function (k) { return { k: k, free: free }; });
+    }).then(function (o) {
+      var k = o.k, up = {};
+      up['flights/' + id] = { name: name.slice(0, 30), by: uid(), nick: nick(), act: act, at: TS, seen: TS, slot: o.free.slot };
+      up['myf/' + uid() + '/' + o.free.slot] = id;
+      if (o.free.id && o.free.f) up['flights/' + o.free.id] = null; // voo velho (vazio há 35 min) desta vaga
+      try { localStorage.setItem('fs.myk.' + id, k); } catch (e) {}
+      return R('').update(up)
         .then(function () { return R('fkeys/' + id).set(k); })
         .then(function () { return R('fd/' + k + '/meta').set({ id: id, at: TS }); })
         .then(function () { go({ id: id, k: k, name: name.slice(0, 30) }, act, true); });
-    }).catch(function (e) { msg.className = 'fh-msg'; msg.textContent = 'Não foi possível criar o voo (' + ((e && e.code) || 'erro') + ').'; });
+    }).catch(function (e) {
+      msg.className = 'fh-msg';
+      msg.textContent = e && e.code === 'limite' ? 'Cada código pode ter só ' + MAXF + ' voos abertos ao mesmo tempo. Apague um dos seus voos acima para criar outro.' : 'Não foi possível criar o voo (' + ((e && e.code) || 'erro') + ').';
+    });
+  }
+  function deleteFlight(id) {
+    if (!window.confirm('Apagar este voo? Quem estiver dentro sai do voo.')) return;
+    R('flights/' + id + '/slot').once('value').then(function (s) {
+      var up = {}, sl = s.val(), k = null;
+      up['flights/' + id] = null; up['fkeys/' + id] = null;
+      if (sl === '0' || sl === '1') up['myf/' + uid() + '/' + sl] = null;
+      try { k = localStorage.getItem('fs.myk.' + id); localStorage.removeItem('fs.myk.' + id); } catch (e) {}
+      return R('').update(up).then(function () { if (k) return R('fd/' + k).remove().catch(function () {}); });
+    }).catch(function (e) { alert('Não foi possível apagar o voo (' + ((e && e.code) || 'erro') + ').'); });
   }
   function joinFlight(id, pw, act, msg) {
     msg.className = 'fh-msg'; msg.textContent = 'Conferindo a senha…';
@@ -645,12 +698,13 @@
   }, true);
   setInterval(function () {
     var b = document.getElementById('mpb'); if (!b || !FA) return;
-    var t = FLT && FLT.k ? (FLT.name || 'Voo') : 'Sozinho';
+    var t = FLT && FLT.k && MODE && MODE.member ? (FLT.name || 'Voo') : 'Sozinho';
     if (b.textContent !== t) { b.textContent = t; b.title = 'Voo atual · sair do voo'; }
   }, 1500);
 
   var menuBtn = null;
   function hideHome() {
+    if (FA && MODE && !MODE.member) { showHome(); return; }
     homeOpen = false; if (root) root.style.display = 'none';
     if (!menuBtn) {
       menuBtn = document.createElement('button'); menuBtn.id = 'fsmenu'; menuBtn.textContent = '☰ Menu';
@@ -681,7 +735,11 @@
       if (pd && pd.scn && Date.now() - pd.t < 60000) { PEND = { phase: 'lobby', scn: pd.scn, act: null, own: pd.first ? 1 : 0, after: 1 }; afterMapGo(); }
     }
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
-    if (FA && FA.mode) FA.mode.then(function (m) { MODE = m; render(); }, function () {});
+    if (FA && FA.mode) FA.mode.then(function (m) {
+      MODE = m;
+      if (!m.member && !homeOpen) { var mp = document.getElementById('sp78'); if (mp && typeof sp78Close === 'function') try { sp78Close(); } catch (e) {} showHome(); }
+      render();
+    }, function () {});
     if (FA) watchNotice();
   }
   /* Aviso do admin para todos: faixa no topo, também durante o voo. */
