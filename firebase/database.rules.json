@@ -51,8 +51,8 @@
       },
       "solo": {
         "$uid": {
-          ".read": "(auth != null && auth.uid === $uid)",
-          ".write": "(auth != null && auth.uid === $uid)",
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true))",
           "pres51": {
             ".indexOn": [
               "f"
@@ -66,15 +66,16 @@
           "seen"
         ],
         "$id": {
-          ".write": "(auth != null && root.child('fs/admins/'+auth.uid).val() === true) || ((auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true)) && ((!data.exists() && newData.child('by').val() === auth.uid) || (data.child('by').val() === auth.uid && (!newData.exists() || newData.child('by').val() === auth.uid)) || (!newData.exists() && data.child('seen').val() < now - 2100000)))",
+          ".write": "(auth != null && root.child('fs/admins/'+auth.uid).val() === true) || ((auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true)) && ((!data.exists() && newData.child('by').val() === auth.uid && (newData.child('slot').val() === '0' || newData.child('slot').val() === '1') && newData.parent().parent().child('myf/'+auth.uid+'/'+newData.child('slot').val()).val() === $id) || (data.child('by').val() === auth.uid && (!newData.exists() || (newData.child('by').val() === auth.uid && newData.child('slot').val() === data.child('slot').val()))) || (!newData.exists() && data.child('seen').val() < now - 2100000)))",
           "seen": {
             ".write": "(auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true))"
-          }
+          },
+          ".validate": "newData.child('by').isString()"
         }
       },
       "fkeys": {
         "$id": {
-          ".write": "(auth != null && root.child('fs/admins/'+auth.uid).val() === true) || (auth != null && !data.exists() && root.child('fs/flights/'+$id+'/by').val() === auth.uid)"
+          ".write": "(auth != null && root.child('fs/admins/'+auth.uid).val() === true) || (auth != null && root.child('fs/flights/'+$id+'/by').val() === auth.uid && (!data.exists() || !newData.exists()))"
         }
       },
       "fd": {
@@ -128,6 +129,15 @@
       },
       "_backup": {
         ".write": false
+      },
+      "myf": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$slot": {
+            ".write": "(auth != null && root.child('fs/admins/'+auth.uid).val() === true) || (auth != null && auth.uid === $uid && ($slot === '0' || $slot === '1') && (auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true)) && (!data.exists() || !newData.parent().parent().parent().child('flights/'+data.val()).exists()))",
+            ".validate": "!newData.exists() || newData.parent().parent().parent().child('flights/'+newData.val()+'/by').val() === auth.uid"
+          }
+        }
       }
     }
   }
