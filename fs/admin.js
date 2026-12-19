@@ -11,7 +11,7 @@
     U = utils;
     var FA = U.FA, R = function (p) { return FA.rtdb.ref(FA.root + p); };
     var TS = firebase.database.ServerValue.TIMESTAMP;
-    var st = { lobby: {}, fd: {}, flights: {}, fkeys: {}, prof: {}, bans: {}, notice: null, pilots: null, codes: {}, redeemed: {}, tab: 'online', follow: null, form: null, open: null };
+    var st = { lobby: {}, fd: {}, flights: {}, fkeys: {}, prof: {}, bans: {}, notice: null, pilots: null, codes: {}, redeemed: {}, diag: {}, tab: 'online', follow: null, form: null, open: null };
     var p = pane('Painel do admin', '<div class="fa-tabs"></div><div class="fa-body"><p class="fh-muted">Carregando…</p></div>');
     p.classList.add('fa');
     var offs = [];
@@ -21,7 +21,7 @@
       offs.push(function () { r.off('value', h); });
     }
     on('_rooms/lobby', 'lobby'); on('fd', 'fd'); on('flights', 'flights'); on('fkeys', 'fkeys'); on('_profiles', 'prof'); on('bans', 'bans'); on('notice', 'notice');
-    on('codes', 'codes'); on('redeemed', 'redeemed');
+    on('codes', 'codes'); on('redeemed', 'redeemed'); on('diag67', 'diag');
     // ao fechar o painel, para de ouvir o banco
     var mo = new MutationObserver(function () { if (!p.isConnected) { offs.forEach(function (f) { f(); }); mo.disconnect(); } });
     mo.observe(p.parentNode, { childList: true });
@@ -90,7 +90,7 @@
 
     /* ---------- telas ---------- */
     function render() {
-      var tabs = [['online', 'Online'], ['map', 'Mapa'], ['codes', 'Códigos'], ['bans', 'Banidos'], ['logs', 'Diários'], ['notice', 'Aviso']];
+      var tabs = [['online', 'Online'], ['map', 'Mapa'], ['codes', 'Códigos'], ['bans', 'Banidos'], ['logs', 'Diários'], ['diag', 'Falhas'], ['notice', 'Aviso']];
       p.querySelector('.fa-tabs').innerHTML = tabs.map(function (t) {
         return '<button class="fh-btn' + (st.tab === t[0] ? ' fh-pri' : '') + '" data-fa="tab" data-v="' + t[0] + '">' + t[1] + '</button>';
       }).join('');
@@ -100,6 +100,7 @@
       else if (st.tab === 'bans') h += bansView();
       else if (st.tab === 'codes') h += codesView();
       else if (st.tab === 'logs') h += logsView();
+      else if (st.tab === 'diag') h += diagView();
       else h += noticeView();
       var keep = p.querySelector('.fa-msg'); var keepTxt = keep && keep.textContent, keepCls = keep && keep.className;
       // não redesenha por cima de um formulário aberto (perderia o que está sendo digitado)
@@ -155,6 +156,22 @@
       }).join('');
       return '<p class="fh-muted">' + n + ' códigos · ' + (n - free) + ' em uso · ' + free + ' livres. Cada código vale para uma conta; a lista com os códigos fica só com você (o banco guarda só uma impressão de cada um). "Liberar" tira o acesso daquela conta e deixa o código ser usado por outra.</p>' +
         '<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Usado por</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>';
+    }
+
+    /* Registro de bordo enviado quando o app fechou sem querer (a cada 2 s: aeroporto, tela, fps, memória, erros). */
+    function diagView() {
+      var ids = Object.keys(st.diag).filter(function (k) { return st.diag[k] && st.diag[k].L; })
+        .sort(function (a, b) { return (st.diag[b].at || 0) - (st.diag[a].at || 0); });
+      if (!ids.length) return '<p class="fh-muted">Nenhuma falha registrada. Quando o app fecha sozinho, na próxima vez que a pessoa abrir ele envia aqui os últimos segundos antes de fechar.</p>';
+      var tm = function (t) { return t ? new Date(t).toLocaleTimeString('pt-BR') : ''; };
+      return '<p class="fh-muted">Últimos registros antes de o app fechar sozinho (um por conta, o mais recente).</p>' + ids.map(function (k) {
+        var d = st.diag[k], dev = d.dev || {}, L = [].concat(d.L || []).slice(-10);
+        return '<div class="fh-card" style="margin-bottom:10px"><b>' + U.esc(nameOf(k)) + '</b> <span class="fh-muted">fechou ' + (d.at ? new Date(d.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '?') + ' · ' + U.esc(d.ver || '') + '</span>' +
+          '<div class="fh-muted" style="margin:4px 0">' + U.esc([dev.os, dev.gpu, dev.mem ? dev.mem + ' GB' : '', dev.scr].filter(Boolean).join(' · ') || JSON.stringify(dev).slice(0, 160)) + '</div>' +
+          '<div style="overflow:auto"><table><thead><tr><th>Hora</th><th>Aeroporto</th><th>Tela</th><th>FPS</th><th>Geom.</th><th>Text.</th><th>Memória JS</th><th>Erro</th></tr></thead><tbody>' +
+          L.map(function (e) { return '<tr><td>' + tm(e.t) + '</td><td>' + U.esc(e.ap || '') + (e.gnd ? '' : ' (no ar)') + '</td><td>' + U.esc(e.v || '') + '</td><td>' + U.esc(e.fps) + '</td><td>' + U.esc(e.geo) + '</td><td>' + U.esc(e.tex) + '</td><td>' + (e.hp >= 0 ? U.esc(e.hp) + ' MB' : '—') + '</td><td>' + U.esc(e.er || '') + '</td></tr>'; }).join('') +
+          '</tbody></table></div></div>';
+      }).join('');
     }
 
     function bansView() {
