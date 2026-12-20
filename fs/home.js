@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V94';
+  var FS_VER = 'V95';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -526,9 +526,10 @@
   }
   // tela de carregamento do jogo segurada enquanto o local escolhido ainda não foi aplicado
   function holdLd(on) { try { if (typeof ld89Hold === 'function') ld89Hold(on); } catch (e) {} }
-  // tela de carregamento contínua: aparece no toque e só sai quando a preparação do avião começa (ou em 60 s)
-  function stickLd() { try { if (typeof ld93S === 'function') ld93S(60000); } catch (e) {} }
+  // tela de carregamento contínua: aparece no toque, continua nas recargas e só sai quando a preparação do avião começa (ou em 90 s)
+  function stickLd() { try { if (typeof ld93S === 'function') ld93S(90000); } catch (e) {} }
   function armLd() { try { if (typeof ld93Arm === 'function') ld93Arm(); } catch (e) {} }
+  function unstickLd() { try { if (typeof ld95Off === 'function') ld95Off(); else sessionStorage.removeItem('fs.ld95'); } catch (e) {} }
   function afterMapGo() {
     var n = 0, iv = 0;
     if (PEND && PEND.scn && !homeOpen) stickLd();
@@ -566,6 +567,7 @@
       if (ac && P.act && ac.value !== P.act) {
         // a troca de avião recarrega a página: guarda o local para reaplicar depois da recarga
         try { if (P.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: P.scn, t: Date.now() })); } catch (e) {}
+        if (P.scn) stickLd(); // a tela continua na recarga da troca de avião
         setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
       }
     })();
@@ -811,7 +813,8 @@
       hideHome();
       var pd = null; try { pd = JSON.parse(sessionStorage.getItem('fs.pend') || 'null'); sessionStorage.removeItem('fs.pend'); } catch (e) {}
       if (pd && pd.scn && Date.now() - pd.t < 60000) { stickLd(); PEND = { phase: 'lobby', scn: pd.scn, act: null, own: pd.first ? 1 : 0, after: 1 }; afterMapGo(); }
-    }
+      else unstickLd();
+    } else unstickLd();
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
     if (FA && FA.mode) FA.mode.then(function (m) {
       MODE = m;
