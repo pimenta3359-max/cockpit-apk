@@ -6,6 +6,8 @@
   'use strict';
   if (window.__fsHome) return;
   window.__fsHome = true;
+  /* número da versão publicada, mostrado ao lado do nome na tela de início */
+  var FS_VER = 'V93';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -262,7 +264,7 @@
     'background:radial-gradient(120% 90% at 80% 0%,#1d3550 0%,#0c1622 55%,#070b11 100%);overflow:auto;-webkit-tap-highlight-color:transparent}' +
     '#fsh *{box-sizing:border-box}#fsh button{font:inherit;color:inherit;cursor:pointer}' +
     '#fsh .fh-top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left))}' +
-    '#fsh .fh-brand{font-weight:800;font-size:22px;letter-spacing:.3px}#fsh .fh-brand b{color:#d8b878}' +
+    '#fsh .fh-brand{font-weight:800;font-size:22px;letter-spacing:.3px}#fsh .fh-brand b{color:#d8b878}#fsh .fh-ver{font-weight:600;font-size:13px;letter-spacing:.5px;color:#9aa4b2;margin-left:4px;vertical-align:middle}' +
     '#fsh .fh-acct{margin-left:auto;display:flex;align-items:center;gap:10px;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:999px;padding:6px 8px 6px 6px}' +
     '#fsh .fh-av{width:30px;height:30px;border-radius:50%;background:#d8b878;color:#06121c;font-weight:800;display:grid;place-items:center}' +
     '#fsh .fh-acct small{display:block;opacity:.65;font-size:11px}' +
@@ -320,7 +322,7 @@
     var t = totals(localLog());
     var who = isEmail() ? esc(me.email) : (FA ? 'Sem conta (só neste aparelho)' : 'Modo local');
     root.innerHTML =
-      '<div class="fh-top"><div class="fh-brand">Cockpit <b>FS</b></div>' +
+      '<div class="fh-top"><div class="fh-brand">Cockpit <b>FS</b> <span class="fh-ver">' + FS_VER + '</span></div>' +
       '<button class="fh-acct" data-a="acct"><span class="fh-av">' + esc(nick().slice(0, 1).toUpperCase()) + '</span><span style="text-align:left">' + esc(nick()) + '<small>' + who + '</small></span></button></div>' +
       '<div class="fh-main"><div class="fh-hero"><img class="fh-emb" src="fs/img/emblem.webp" alt="">' +
       '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
