@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V93';
+  var FS_VER = 'V94';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -526,8 +526,12 @@
   }
   // tela de carregamento do jogo segurada enquanto o local escolhido ainda não foi aplicado
   function holdLd(on) { try { if (typeof ld89Hold === 'function') ld89Hold(on); } catch (e) {} }
+  // tela de carregamento contínua: aparece no toque e só sai quando a preparação do avião começa (ou em 60 s)
+  function stickLd() { try { if (typeof ld93S === 'function') ld93S(60000); } catch (e) {} }
+  function armLd() { try { if (typeof ld93Arm === 'function') ld93Arm(); } catch (e) {} }
   function afterMapGo() {
     var n = 0, iv = 0;
+    if (PEND && PEND.scn && !homeOpen) stickLd();
     function step() {
       if (!PEND) { clearInterval(iv); holdLd(false); return; }
       if (++n > 1800) { clearInterval(iv); PEND = null; holdLd(false); return; }
@@ -556,7 +560,7 @@
       var has = !!(P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; }));
       // a lista de hangares (FBO) termina de montar alguns segundos depois de abrir: espera por ela
       if (P.scn && !has && ++tries < 60) { if (!homeOpen) holdLd(true); setTimeout(load, 300); return; }
-      if (has) { sel.value = P.scn; ld.click(); }
+      if (has) { sel.value = P.scn; ld.click(); armLd(); }
       holdLd(false); // se a carga começou, a tela já segue sozinha; se não, some
       var ac = document.getElementById('act50');
       if (ac && P.act && ac.value !== P.act) {
@@ -701,6 +705,7 @@
   }
   function go(fl, act, first) {
     try { if (PEND && PEND.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: PEND.scn, t: Date.now(), first: !!first })); } catch (e) {}
+    if (PEND && PEND.scn) stickLd(); // já cobre a tela no toque, antes da recarga
     FA.setFlight(fl, act);
   }
   // cada conta (código) mantém no máximo 2 voos abertos: vagas myf/<uid>/0 e /1
@@ -805,7 +810,7 @@
     if (RELOADED) {
       hideHome();
       var pd = null; try { pd = JSON.parse(sessionStorage.getItem('fs.pend') || 'null'); sessionStorage.removeItem('fs.pend'); } catch (e) {}
-      if (pd && pd.scn && Date.now() - pd.t < 60000) { PEND = { phase: 'lobby', scn: pd.scn, act: null, own: pd.first ? 1 : 0, after: 1 }; afterMapGo(); }
+      if (pd && pd.scn && Date.now() - pd.t < 60000) { stickLd(); PEND = { phase: 'lobby', scn: pd.scn, act: null, own: pd.first ? 1 : 0, after: 1 }; afterMapGo(); }
     }
     if (FA) FA.ready.then(function (u) { me = u; render(); syncAll().then(render); }, function () {});
     if (FA && FA.mode) FA.mode.then(function (m) {
