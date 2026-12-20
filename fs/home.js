@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V97';
+  var FS_VER = 'V98';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -317,6 +317,8 @@
     '#fsrep .fr-g b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#fsrep .fr-g b small{opacity:.6;font-weight:500;margin-left:4px}' +
     '#fsrep .fr-note{opacity:.6;font-size:11.5px;margin:8px 0 0}#fsrep .fr-ft{display:flex;justify-content:space-around;gap:10px;padding:10px;background:#050b12}' +
     '#fsrep .fr-ft button{min-width:150px;background:transparent;color:#e8eef4;border:1px solid #ffffffaa;border-radius:10px;padding:9px 16px;font-weight:800;letter-spacing:.04em}#fsrep .fr-ft button[data-r=ok]{background:#d8b878;color:#06121c;border-color:#d8b878}' +
+    'html:not(.fs-web) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
+    '#fsh .fh-card.fh-alt{border-color:#5cc8ff88}#fsh .fh-card.fh-alt.fh-hot{border-color:#ffb020;box-shadow:0 0 0 2px #ffb02044}' +
     'body.plt #fsmenu{display:none}#fsmenu{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0c1622d9;color:#e8eef4;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;opacity:.8}';
 
 
@@ -331,14 +333,14 @@
       '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
       '<button class="fh-crews" data-a="crews">Tripulações disponíveis</button>' +
       '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · multicrew</div></div>' +
-      '<div class="fh-side"><div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
+      '<div class="fh-side">' + (altHot() ? altCard() : '') + '<div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
       '<div class="fh-stats"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + t.n + '</b><span>voos</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
       '<div class="fh-muted" style="margin-top:8px">' + (Object.keys(t.ac).map(function (a) { return esc(a) + ' ' + hm(t.ac[a]); }).join(' · ') || 'Os voos entram aqui sozinhos: da decolagem ao pouso.') + '</div></div>' +
       '<div class="fh-card"><b>Conta do piloto</b><div class="fh-muted" style="margin:4px 0 10px">' +
       acctLine() + '</div>' +
       '<div class="fh-row">' + (FA ? (isEmail() ? '<button class="fh-btn" data-a="acct">Minha conta</button>' : '<button class="fh-btn fh-pri" data-a="signup">Criar conta</button><button class="fh-btn" data-a="signin">Entrar</button>') : '') +
       '<button class="fh-btn" data-a="nick">Apelido</button></div></div>' +
-      accessCard() +
+      accessCard() + (altHot() ? '' : altCard()) +
       (MODE && MODE.admin ? '<div class="fh-card"><b>Administração</b><div class="fh-muted" style="margin:4px 0 10px">Jogadores online, mapa, expulsar, banir, diários e avisos.</div><button class="fh-btn fh-pri" data-a="admin">Painel do admin</button></div>' : '') +
       '</div></div>';
     var k = null; try { k = sessionStorage.getItem('fs.kicked'); } catch (e) {}
@@ -348,6 +350,42 @@
     }
     var fm = null; try { fm = sessionStorage.getItem('fs.flash'); sessionStorage.removeItem('fs.flash'); } catch (e) {}
     if (fm) flash(fm);
+  }
+  /* V98 — no app: atalho para jogar pelo Chrome (motor separado, não fecha junto com o driver de vídeo).
+   * No navegador do celular: instalar como app (ícone, tela cheia, só na horizontal). */
+  var URL_CEL = 'https://pimenta3359-max.github.io/cockpit-apk/celular/';
+  function isNat() { try { return !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform()); } catch (e) { return false; } }
+  function isInst() { try { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches; } catch (e) { return false; } }
+  function altHot() { if (!isNat()) return false; var nc = 0; try { nc = +localStorage.getItem('fs.nc98') || 0; } catch (e) {} return !!nc && Date.now() - nc < 7 * 864e5; }
+  function altCard() {
+    if (isNat()) {
+      var nc = 0; try { nc = +localStorage.getItem('fs.nc98') || 0; } catch (e) {}
+      var hot = nc && Date.now() - nc < 7 * 864e5;
+      return '<div class="fh-card fh-alt' + (hot ? ' fh-hot' : '') + '"><b>Jogar pelo Chrome</b><div class="fh-muted" style="margin:4px 0 10px">' +
+        (hot ? 'O app fechou sozinho por um erro do driver de vídeo deste celular. ' : '') +
+        'A versão do Chrome roda num motor separado e não fecha junto com o driver. Mesma conta, mesmos voos.</div>' +
+        '<button class="fh-btn fh-pri" data-a="chrome">Abrir no Chrome</button></div>';
+    }
+    if (isInst() || !/Android/i.test(navigator.userAgent || '')) return '';
+    return '<div class="fh-card fh-alt"><b>Instalar como app</b><div class="fh-muted" style="margin:4px 0 10px">' +
+      (INSTP ? 'Fica com ícone na tela inicial, abre em tela cheia e na horizontal.' : 'No menu ⋮ do Chrome, toque em “Instalar app” (ou “Adicionar à tela inicial”). Abre em tela cheia e na horizontal.') + '</div>' +
+      (INSTP ? '<button class="fh-btn fh-pri" data-a="inst">Instalar app</button>' : '') + '</div>';
+  }
+  var INSTP = null;
+  window.__fsHomeRender = function () { try { if (homeOpen && root) render(); } catch (e) {} };
+  try {
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); INSTP = e; if (homeOpen) render(); });
+    addEventListener('appinstalled', function () { INSTP = null; if (homeOpen) render(); });
+  } catch (e) {}
+  function openChrome() {
+    try {
+      var C = window.Capacitor;
+      if (C && typeof C.nativePromise === 'function' && (C.PluginHeaders || []).some(function (h) { return h && h.name === 'FsTela' && (h.methods || []).some(function (m) { return m && m.name === 'chrome'; }); })) {
+        C.nativePromise('FsTela', 'chrome', { url: URL_CEL }).catch(function () { location.href = URL_CEL; });
+        return;
+      }
+    } catch (e) {}
+    location.href = URL_CEL;
   }
   function acctLine() {
     if (!FA) return 'Sem servidor: o diário fica só neste aparelho.';
@@ -476,6 +514,8 @@
     if (a === 'log') return showLog();
     if (a === 'rep') { var en = localLog().filter(function (x) { return x.id === b.getAttribute('data-v'); })[0]; if (en) showReport(en); return; }
     if (a === 'acct') return showAcct();
+    if (a === 'chrome') { openChrome(); return; }
+    if (a === 'inst') { var ip = INSTP; INSTP = null; if (ip) { ip.prompt(); ip.userChoice.then(render, render); } else render(); return; }
     if (a === 'signup' || a === 'signin') { if (p) p.remove(); return showAuth(a); }
     if (a === 'nick') { if (p) p.remove(); return showNick(); }
     if (a === 'copyid') { var m0 = $('.fh-msg', p); (navigator.clipboard ? navigator.clipboard.writeText(me.uid) : Promise.reject()).then(function () { m0.className = 'fh-msg fh-ok'; m0.textContent = 'ID copiado.'; }, function () { m0.className = 'fh-msg'; m0.textContent = 'Segure o dedo no ID para copiar.'; }); return; }
@@ -814,6 +854,7 @@
     try {
       var nat = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform();
       if (!nat) document.documentElement.classList.add('fs-web');
+      if (!nat && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
       var rot = document.createElement('div'); rot.id = 'fsrot'; rot.innerHTML = '<i>📱</i><div>Gire o celular para a horizontal</div><div style="opacity:.6;font-size:13px;font-weight:500">O Cockpit FS é jogado deitado, como os simuladores de celular.</div>';
       document.body.appendChild(rot);
     } catch (e) {}
