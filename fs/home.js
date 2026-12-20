@@ -7,7 +7,16 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V100';
+  var FS_VER = 'V101';
+
+  /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
+   * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
+  var backT = 0;
+  window.__fsBack = function () {
+    try { if (typeof window.ev98 === 'function') window.ev98('back'); } catch (e) {}
+    var now = Date.now(); if (now - backT < 8000) return; backT = now;
+    try { if (typeof window.toast === 'function') window.toast('fsback', 'Voltar', ' · O gesto de voltar não fecha o jogo. Para sair, use o menu ☰ › Início.', '#2fd4ff'); } catch (e) {}
+  };
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -577,8 +586,8 @@
     var n = 0, iv = 0;
     if (PEND && PEND.scn && !homeOpen) stickLd();
     function step() {
-      if (!PEND) { clearInterval(iv); holdLd(false); return; }
-      if (++n > 1800) { clearInterval(iv); PEND = null; holdLd(false); return; }
+      if (!PEND) { clearInterval(iv); armLd(); holdLd(false); return; }
+      if (++n > 1800) { clearInterval(iv); PEND = null; armLd(); holdLd(false); return; }
       if (!inFlight()) return;
       clearInterval(iv);
       if (PEND.scn && !homeOpen) holdLd(true); // já mostra a tela, sem deixar ver o voo padrão por baixo
@@ -597,14 +606,15 @@
   function applyPend() {
     var P = PEND; PEND = null; if (!P) return;
     var H = window.__fsHook, f = H ? H.flt() : '1';
-    if (!P.own && crewOthers(f) > 0) { holdLd(false); note('Este voo já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
+    if (!P.own && crewOthers(f) > 0) { armLd(); holdLd(false); note('Este voo já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
     var tries = 0;
     (function load() {
       var sel = document.getElementById('scn'), ld = document.getElementById('load');
       var has = !!(P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; }));
       // a lista de hangares (FBO) termina de montar alguns segundos depois de abrir: espera por ela
       if (P.scn && !has && ++tries < 60) { if (!homeOpen) holdLd(true); setTimeout(load, 300); return; }
-      if (has) { sel.value = P.scn; ld.click(); armLd(); }
+      if (has) { sel.value = P.scn; ld.click(); }
+      armLd(); // V101: sem preparação no chão (spawn em voo, local que não existe) a tela sai sozinha em ~5 s
       holdLd(false); // se a carga começou, a tela já segue sozinha; se não, some
       var ac = document.getElementById('act50');
       if (ac && P.act && ac.value !== P.act) {
