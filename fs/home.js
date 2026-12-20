@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V95';
+  var FS_VER = 'V96';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -260,6 +260,9 @@
   /* ---------- interface ---------- */
   var homeOpen = true, root = null;
   var CSS = '' +
+    /* só horizontal no celular (no app o Android já trava deitado; no navegador do celular pede para girar) */
+    '#fsrot{display:none}@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){html.fs-web #fsrot{display:flex;position:fixed;inset:0;z-index:2147483600;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070b11;color:#e8eef4;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px}}' +
+    '#fsrot i{font-style:normal;font-size:46px;display:inline-block;animation:fsrotk 1.8s ease-in-out infinite}@keyframes fsrotk{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}' +
     '#fsh{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;color:#e8eef4;font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
     'background:radial-gradient(120% 90% at 80% 0%,#1d3550 0%,#0c1622 55%,#070b11 100%);overflow:auto;-webkit-tap-highlight-color:transparent}' +
     '#fsh *{box-sizing:border-box}#fsh button{font:inherit;color:inherit;cursor:pointer}' +
@@ -808,6 +811,12 @@
       ev.preventDefault(); redeem(f.c.value, $('.fh-msg', f));
     });
     document.body.appendChild(root);
+    try {
+      var nat = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform();
+      if (!nat) document.documentElement.classList.add('fs-web');
+      var rot = document.createElement('div'); rot.id = 'fsrot'; rot.innerHTML = '<i>📱</i><div>Gire o celular para a horizontal</div><div style="opacity:.6;font-size:13px;font-weight:500">O Cockpit FS é jogado deitado, como os simuladores de celular.</div>';
+      document.body.appendChild(rot);
+    } catch (e) {}
     render();
     if (RELOADED) {
       hideHome();
