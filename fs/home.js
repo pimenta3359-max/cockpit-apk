@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V98';
+  var FS_VER = 'V99';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -361,10 +361,10 @@
     if (isNat()) {
       var nc = 0; try { nc = +localStorage.getItem('fs.nc98') || 0; } catch (e) {}
       var hot = nc && Date.now() - nc < 7 * 864e5;
-      return '<div class="fh-card fh-alt' + (hot ? ' fh-hot' : '') + '"><b>Jogar pelo Chrome</b><div class="fh-muted" style="margin:4px 0 10px">' +
+      return '<div class="fh-card fh-alt' + (hot ? ' fh-hot' : '') + '"><b>Jogar pelo navegador</b><div class="fh-muted" style="margin:4px 0 10px">' +
         (hot ? 'O app fechou sozinho por um erro do driver de vídeo deste celular. ' : '') +
-        'A versão do Chrome roda num motor separado e não fecha junto com o driver. Mesma conta, mesmos voos.</div>' +
-        '<button class="fh-btn fh-pri" data-a="chrome">Abrir no Chrome</button></div>';
+        'No navegador (Chrome ou o seu navegador padrão) o vídeo roda separado: se o driver travar, o jogo não fecha. Mesma conta, mesmos voos.</div>' +
+        '<button class="fh-btn fh-pri" data-a="chrome">Abrir no navegador</button></div>';
     }
     if (isInst() || !/Android/i.test(navigator.userAgent || '')) return '';
     return '<div class="fh-card fh-alt"><b>Instalar como app</b><div class="fh-muted" style="margin:4px 0 10px">' +
