@@ -522,13 +522,19 @@
     if (MODE && MODE.member && PEND && !PEND.own) { showHome(); showFlights(); return; }
     afterMapGo(); // voo sozinho: espera a poltrona e aplica avião e local
   }
+  // tela de carregamento do jogo segurada enquanto o local escolhido ainda não foi aplicado
+  function holdLd(on) { try { if (typeof ld89Hold === 'function') ld89Hold(on); } catch (e) {} }
   function afterMapGo() {
-    var n = 0, iv = setInterval(function () {
-      if (!PEND) { clearInterval(iv); return; }
-      if (++n > 1800) { clearInterval(iv); PEND = null; return; }
+    var n = 0, iv = 0;
+    function step() {
+      if (!PEND) { clearInterval(iv); holdLd(false); return; }
+      if (++n > 1800) { clearInterval(iv); PEND = null; holdLd(false); return; }
       if (!inFlight()) return;
-      clearInterval(iv); setTimeout(applyPend, 2500);
-    }, 1000);
+      clearInterval(iv);
+      if (PEND.scn && !homeOpen) holdLd(true); // já mostra a tela, sem deixar ver o voo padrão por baixo
+      setTimeout(applyPend, 2500);
+    }
+    iv = setInterval(step, 1000); step();
   }
   function crewOthers(f) {
     try { return (MP.peers || []).filter(function (q) { return !q.isMe && !q.self && q.presence && String(q.presence.flt) === String(f); }).length; } catch (e) { return 0; }
@@ -541,15 +547,22 @@
   function applyPend() {
     var P = PEND; PEND = null; if (!P) return;
     var H = window.__fsHook, f = H ? H.flt() : '1';
-    if (!P.own && crewOthers(f) > 0) { note('Este voo já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
-    var sel = document.getElementById('scn'), ld = document.getElementById('load');
-    if (P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; })) { sel.value = P.scn; ld.click(); }
-    var ac = document.getElementById('act50');
-    if (ac && P.act && ac.value !== P.act) {
-      // a troca de avião recarrega a página: guarda o local para reaplicar depois da recarga
-      try { if (P.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: P.scn, t: Date.now() })); } catch (e) {}
-      setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
-    }
+    if (!P.own && crewOthers(f) > 0) { holdLd(false); note('Este voo já tem tripulação: você entrou no avião e no lugar onde ele já está.'); return; }
+    var tries = 0;
+    (function load() {
+      var sel = document.getElementById('scn'), ld = document.getElementById('load');
+      var has = !!(P.scn && sel && ld && [].some.call(sel.options, function (o) { return o.value === P.scn; }));
+      // a lista de hangares (FBO) termina de montar alguns segundos depois de abrir: espera por ela
+      if (P.scn && !has && ++tries < 60) { if (!homeOpen) holdLd(true); setTimeout(load, 300); return; }
+      if (has) { sel.value = P.scn; ld.click(); }
+      holdLd(false); // se a carga começou, a tela já segue sozinha; se não, some
+      var ac = document.getElementById('act50');
+      if (ac && P.act && ac.value !== P.act) {
+        // a troca de avião recarrega a página: guarda o local para reaplicar depois da recarga
+        try { if (P.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: P.scn, t: Date.now() })); } catch (e) {}
+        setTimeout(function () { ac.value = P.act; ac.dispatchEvent(new Event('change', { bubbles: true })); }, 2500);
+      }
+    })();
   }
 
   /* ---------- código de acesso (1 por conta) e voos com senha ---------- */
