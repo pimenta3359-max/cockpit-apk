@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V99';
+  var FS_VER = 'V100';
 
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -319,7 +319,7 @@
     '#fsrep .fr-ft button{min-width:150px;background:transparent;color:#e8eef4;border:1px solid #ffffffaa;border-radius:10px;padding:9px 16px;font-weight:800;letter-spacing:.04em}#fsrep .fr-ft button[data-r=ok]{background:#d8b878;color:#06121c;border-color:#d8b878}' +
     'html:not(.fs-web) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
     '#fsh .fh-card.fh-alt{border-color:#5cc8ff88}#fsh .fh-card.fh-alt.fh-hot{border-color:#ffb020;box-shadow:0 0 0 2px #ffb02044}' +
-    'body.plt #fsmenu{display:none}#fsmenu{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0c1622d9;color:#e8eef4;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;opacity:.8}';
+    'body.plt #fshm,body.fs #fshm{display:none}#fshm{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));background:#0c1622d9;color:#e8eef4;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;opacity:.8}';
 
 
   function render() {
@@ -830,7 +830,7 @@
     if (FA && MODE && !MODE.member) { showHome(); return; }
     homeOpen = false; if (root) root.style.display = 'none';
     if (!menuBtn) {
-      menuBtn = document.createElement('button'); menuBtn.id = 'fsmenu'; menuBtn.textContent = '☰ Menu';
+      menuBtn = document.createElement('button'); menuBtn.id = 'fshm'; menuBtn.textContent = '☰ Menu';
       menuBtn.title = 'Tela de início, conta e diário de bordo';
       menuBtn.addEventListener('click', function () { showHome(); });
       document.body.appendChild(menuBtn);
