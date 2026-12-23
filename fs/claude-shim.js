@@ -87,7 +87,7 @@
   function setFlight(f, act) {
     try {
       if (f) sessionStorage.setItem('fs.flight', JSON.stringify(f)); else sessionStorage.removeItem('fs.flight');
-      if (act) localStorage.setItem('fs.act.1', act === 'g650' ? 'g650' : 'g550');
+      if (act) localStorage.setItem('fs.act.1', act === 'g650' || act === 'm2000' ? act : 'g550');
       localStorage.setItem('g550flt', JSON.stringify({ f: '1' }));
       if (f) sessionStorage.setItem('fs.go', String(Date.now()));
     } catch (e) {}

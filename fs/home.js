@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V109';
+  var FS_VER = 'V110';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -97,7 +97,9 @@
   var CUR = 'fs.log.cur';
   var cur = LS.get(CUR, null), last = null, quietSince = 0;
   function nearApt(st) { try { return (typeof mpNearApt === 'function' && mpNearApt(st.lat, st.lon)) || null; } catch (e) { return null; } }
-  function acType(f) { return LS.raw('fs.act.' + f, 'g550') === 'g650' ? 'G650' : 'G550'; }
+  var AC_NOME = { g550: 'G550', g650: 'G650', m2000: 'Mirage 2000D' };
+  function acNome(a) { return AC_NOME.hasOwnProperty(a) ? AC_NOME[a] : 'G550'; }
+  function acType(f) { return acNome(LS.raw('fs.act.' + f, 'g550')); }
   function km(a, b) { var r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; }
   function finish(st, why) {
     if (!cur) return;
@@ -341,7 +343,7 @@
       '<div class="fh-main"><div class="fh-hero"><img class="fh-emb" src="fs/img/emblem.webp" alt="">' +
       '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
       '<button class="fh-crews" data-a="crews">Tripulações disponíveis</button>' +
-      '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · multicrew</div></div>' +
+      '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · Mirage 2000D · multicrew</div></div>' +
       '<div class="fh-side">' + (altHot() ? altCard() : '') + '<div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
       '<div class="fh-stats"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + t.n + '</b><span>voos</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
       '<div class="fh-muted" style="margin-top:8px">' + (Object.keys(t.ac).map(function (a) { return esc(a) + ' ' + hm(t.ac[a]); }).join(' · ') || 'Os voos entram aqui sozinhos: da decolagem ao pouso.') + '</div></div>' +
@@ -545,7 +547,8 @@
   function showPickAc() {
     var cur = LS.raw('fs.act.' + ((window.__fsHook && window.__fsHook.flt()) || '1'), 'g550');
     pane('Escolha o avião', '<div class="fh-acs">' +
-      [['g550', 'Gulfstream G550', 'PlaneView · alcance 6.750 nm · até 19 passageiros'], ['g650', 'Gulfstream G650', 'PlaneView II · alcance 7.000 nm · Mach 0,925']].map(function (x) {
+      [['g550', 'Gulfstream G550', 'PlaneView · alcance 6.750 nm · até 19 passageiros'], ['g650', 'Gulfstream G650', 'PlaneView II · alcance 7.000 nm · Mach 0,925'],
+       ['m2000', 'Mirage 2000D', 'Caça biposto · piloto e navegador · pós-combustão · Mach 2,2']].map(function (x) {
         return '<button class="fh-ac' + (x[0] === cur ? ' fh-on' : '') + '" data-a="ac" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
       }).join('') + '</div><p class="fh-muted" style="margin-top:12px">Depois você escolhe no mapa onde vai aparecer e, por fim, o voo e o código. Se o voo já tiver tripulação, você entra no avião e no lugar onde ele já está.</p>');
   }
@@ -571,6 +574,7 @@
     ev.stopImmediatePropagation(); ev.preventDefault();
     setTimeout(afterMap, 0);
   }, true);
+  function semPoltrona() { var H = window.__fsHook; return !document.getElementById('mpl') && !!(H && H.seatSet && !H.seatSet()); }
   function inFlight() { var H = window.__fsHook; return !document.getElementById('mpl') && H && H.seatSet && H.seatSet(); }
   function afterMap() {
     if (MODE && MODE.member && PEND && !PEND.own) { showHome(); showFlights(); return; }
@@ -588,7 +592,7 @@
     function step() {
       if (!PEND) { clearInterval(iv); armLd(); holdLd(false); return; }
       if (++n > 1800) { clearInterval(iv); PEND = null; armLd(); holdLd(false); return; }
-      if (!inFlight()) return;
+      if (!inFlight()) { if (semPoltrona()) unstickLd(); return; }
       clearInterval(iv);
       if (PEND.scn && !homeOpen) holdLd(true); // já mostra a tela, sem deixar ver o voo padrão por baixo
       setTimeout(applyPend, 2500);
@@ -689,7 +693,7 @@
         var f = r[1], mine = f.by === uid();
         return '<div class="fh-card" style="margin-bottom:8px;max-width:560px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>' + esc(f.name || 'Voo') + '</b>' +
           (mine ? ' <span class="fh-tag">Seu voo</span>' : '') +
-          '<div class="fh-muted">' + esc(String(f.act || 'g550').toUpperCase()) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
+          '<div class="fh-muted">' + esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
           '<form class="fh-join" data-id="' + esc(r[0]) + '" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha do voo" style="width:130px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button>' +
           (mine ? '<button class="fh-btn" type="button" data-a="delf" data-v="' + esc(r[0]) + '">Apagar</button>' : '') + '</form></div><div class="fh-msg"></div></div>';
       }).join('') : '<p class="fh-muted">Nenhum voo aberto agora. Crie um abaixo.</p>';
@@ -738,7 +742,7 @@
         $('.fh-cn', el).textContent = f.name || 'Voo';
         $('.fh-ct', el).innerHTML = f.by === uid() ? ' <span class="fh-tag">Seu voo</span>' : '';
         var live = now - (f.seen || 0) < LIVE, left = Math.max(1, Math.round((STALE - (now - (f.seen || 0))) / 60000));
-        $('.fh-cm', el).innerHTML = esc(String(f.act || 'g550').toUpperCase()) + ' · criado por ' + esc(f.nick || '?') + ' · ' +
+        $('.fh-cm', el).innerHTML = esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ' +
           (live ? '<span class="fh-live">● tripulação a bordo</span>' : 'sem ninguém ' + ago(f.seen) + ' · fecha em ' + left + ' min');
         box.appendChild(el); // mantém a ordem; mover o cartão não apaga a senha digitada
       });
@@ -814,7 +818,7 @@
         if (!m || m.id !== id) throw { code: 'senha' };
         return Promise.all([R('fd/' + k + '/_rooms/voo-1').once('value'), R('fd/' + k + '/cockpit/act').once('value'), R('flights/' + id + '/name').once('value')]);
       }).then(function (r) {
-        var crew = r[0].numChildren(), fact = r[1].val() === 'g650' ? 'g650' : r[1].val() === 'g550' ? 'g550' : null;
+        var crew = r[0].numChildren(), fact = AC_NOME.hasOwnProperty(r[1].val()) ? r[1].val() : null;
         // com gente dentro, entra no avião e no lugar do voo; vazio, valem as suas escolhas
         go({ id: id, k: k, name: r[2].val() || 'Voo' }, crew ? (fact || act) : act, !crew);
       });

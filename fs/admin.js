@@ -61,7 +61,7 @@
     }
     function flight(f) {
       var d = f && f.k && st.fd[f.k] && st.fd[f.k].cockpit; var s = d && d.sim && d.sim.s;
-      return { f: f, doc: d, s: s && typeof s.lat === 'number' ? s : null, ac: d && d.act === 'g650' ? 'G650' : 'G550' };
+      return { f: f, doc: d, s: s && typeof s.lat === 'number' ? s : null, ac: d && d.act === 'm2000' ? 'Mirage 2000D' : d && d.act === 'g650' ? 'G650' : 'G550' };
     }
     function near(s) { try { return (typeof mpNearApt === 'function' && mpNearApt(s.lat, s.lon)) || ''; } catch (e) { return ''; } }
     function status(s) {
