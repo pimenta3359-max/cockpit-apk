@@ -1,31 +1,78 @@
 #!/bin/bash
-# Abre o app num Android limpo (sem dados de jogador) e mostra se ele fica aberto.
-P=io.github.cockpitfs; A=$P/.MainActivity; O=saida; mkdir -p $O
+# Abre o app num Android limpo (sem dados de jogador), derruba de propósito e confere a tela de ajuda.
+P=io.github.cockpitfs; A=$P/.MainActivity; ruins=0
+ok(){ echo "OK     $*"; }; ruim(){ echo "FALHA  $*"; ruins=$((ruins+1)); }
 adb wait-for-device; adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
-echo "Android $(adb shell getprop ro.build.version.release) API $(adb shell getprop ro.build.version.sdk)"
-adb shell dumpsys webviewupdate 2>/dev/null | grep -m2 -iE 'current webview|versionName'
+api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "Android $(adb shell getprop ro.build.version.release) API $api"
+adb shell dumpsys webviewupdate 2>/dev/null | grep -m1 -i 'current webview package'
 adb logcat -G 16M; adb shell settings put system accelerometer_rotation 0
-[ "$(adb shell getprop ro.build.version.sdk)" = 35 ] || { adb shell svc wifi disable; adb shell svc data disable; }
-abre(){
-  n=$1; shift; adb logcat -c; adb shell am start -W -n $A 2>&1 | grep -E 'Status|TotalTime|Error'; t0=$SECONDS
-  for s in "$@"; do
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
+[ $api = 35 ] || { adb shell svc wifi disable; adb shell svc data disable; }
+pid(){ adb shell pidof $P | tr -d '\r'; }
+frente(){ adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9._$]+' | head -1; }
+xml(){ for i in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; x=$(adb shell cat /sdcard/u.xml 2>/dev/null); [ -n "$x" ] && break; sleep 1; done; echo "$x"; }
+textos(){ xml | grep -oE '(text|content-desc)="[^"]+"' | sed -E 's/^[a-z-]+=//' | tr '\n' ' ' | cut -c1-${1:-700}; }
+toca(){ b=$(xml | tr '>' '\n' | grep -m1 "text=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | tr '\n' ' '); [ -z "$b" ] && return 1; set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
+foto(){ adb exec-out screencap -p > s.png; /tmp/v/bin/python -c "
+from PIL import Image;im=Image.open('s.png').convert('RGB');im.thumbnail((640,640));im.save('s.jpg',quality=55)" && echo "FOTO $1 $(base64 -w0 s.jpg)"; }
+# a tela inicial está à vista? (o botão dourado "Voar" enche mais de 9 mil pontos)
+voar(){ adb exec-out screencap -p > v.png; /tmp/v/bin/python -c "
+from PIL import Image;im=Image.open('v.png').convert('RGB').crop((0,0,2400,1080));im.thumbnail((1200,1200))
+n=sum(1 for r,g,b in im.getdata() if r>195 and 150<g<215 and 70<b<140 and r-b>70);print('  dourado',n);raise SystemExit(n<2200)"; }
+conta(){ adb shell cat /data/data/$P/shared_prefs/fs_bb.xml 2>/dev/null | grep -oE 'name="ab" value="[0-9]+"' | grep -oE '[0-9]+'; }
+abre(){ adb shell am start -W -n $A 2>&1 | grep -E 'TotalTime|Error' | tr -s ' '; }
+fecha(){ adb shell am force-stop $P; sleep 1; }
+nasce(){ for i in $(seq 40); do p=$(pid); [ -n "$p" ] && break; sleep 0.1; done; sleep ${1:-0.8}; }
+motivos(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -oE 'reason=[0-9]+ \([^)]*\)' | head -${1:-4} | tr '\n' ' '; }
+# abertura normal: o app tem de ficar aberto, na frente e com a contagem zerada
+normal(){ n=$1; adb logcat -c; abre; t0=$SECONDS; vivo=
+  for s in 3 6 10 15 22; do
     while [ $((SECONDS-t0)) -lt $s ]; do sleep 0.3; done
-    adb exec-out screencap -p > $O/$n.$s.png
-    echo "[$n ${s}s] pid=$(adb shell pidof $P | tr -d '\r') frente=$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -oE '[a-z.]+/[A-Za-z0-9._$]+' | head -1)"
+    p=$(pid); [ -z "$vivo" ] && [ "$(conta)" = 0 ] && vivo=$s
+    echo "  [$n ${s}s] pid=$p frente=$(frente) contagem=$(conta)"
   done
-  adb logcat -d -v time > $O/$n.log; adb shell dumpsys activity exit-info $P > $O/$n.saidas.txt 2>/dev/null
-  echo "-- $n: avisos"; grep -E "FATAL|AndroidRuntime|Fatal signal|Process $P|has died|[Rr]ender process|Force finishing|lowmemorykiller.*$P|am_crash|Uncaught" $O/$n.log | cut -c1-260 | head -30
-  grep -E 'reason=|description=' $O/$n.saidas.txt | tr -s ' ' | cut -c1-200 | head -6
-}
+  [ "$n" = primeira ] && toca "Got it" && sleep 1
+  foto "$n"
+  [ -n "$p" ] && [ "$(frente)" = "$A" ] && ok "$n: ficou aberto" || ruim "$n: fechou"
+  if [ -n "$vivo" ]; then ok "$n: firmou até ${vivo}s"; elif [ "$n" = cheio ] && [ -z "$(conta)" ]; then ok "cheio: sem espaço para gravar a contagem, e o jogo abriu mesmo assim"; else ruim "$n: a contagem não zerou"; fi
+  adb logcat -d -v time | grep -E "FATAL|Fatal signal|$P.*has died|[Rr]ender process.*(gone|crash)" | cut -c1-220 | head -8; travou; }
+# "não está respondendo": de quem foi e onde a linha principal estava parada
+travou(){ adb logcat -b events -d 2>/dev/null | grep -E "am_anr|am_(proc_died|kill|crash|proc_start).*$P" | cut -c1-330 | tail -6; adb logcat -d 2>/dev/null | grep -E 'ANR in|CPU usage from|% (TOTAL|[0-9]+/)' | cut -c1-160 | head -14; [ -n "$(pid)" ] || echo "  saída: $(motivos 2)"
+  for f in $(adb shell ls -t /data/anr 2>/dev/null | tr -d '\r' | head -4); do case " $vistos " in *" $f "*) continue;; esac; vistos="$vistos $f"
+    adb shell cat /data/anr/$f 2>/dev/null | tr -d '\r' | awk '/^Subject|^Cmd line/{print "  " substr($0,1,220)} /^"main"/{m=1;k=0} /^"(RenderThread|Chrome_InProcGpuThread|CrGpuMain|VizWebView|hwuiTask)/{m=1;k=12} m{print "    " substr($0,1,200); k++} m&&(/^$/||k>32){m=0;if(++z>5)exit}'; done; }
+# depois de quedas: a tela de ajuda tem de aparecer com o texto esperado
+ajuda(){ n=$1; abre; sleep 4; t=$(textos); foto "$n"
+  echo "$t" | grep -q "$2" && ok "$n: tela de ajuda" || ruim "$n: sem a tela de ajuda"
+  [ -z "$3" ] || { echo "$t" | grep -qiE "$3" && ok "$n: motivo certo" || ruim "$n: motivo diferente"; }
+  echo "  texto: $t"; }
+F="O jogo fechou sozinho ao abrir"
 adb install -r "$1" || exit 1
-abre primeira 2 4 7 12 20 35
-adb shell am force-stop $P; sleep 1
-abre segunda 2 4 7 12 20
-adb shell input keyevent KEYCODE_HOME; sleep 3
-abre volta 2 6
-adb shell am force-stop $P
-L=$(adb shell df /data | tail -1 | awk '{print $4}'); adb shell "dd if=/dev/zero of=/data/local/tmp/cheio bs=1048576 count=$((L/1024-2))" 2>/dev/null
-echo "espaço livre agora: $(adb shell df /data | tail -1 | awk '{print $4}') KB"
-abre cheio 2 4 7 12
-adb shell rm -f /data/local/tmp/cheio
-exit 0
+echo "máquina: $(nproc) processadores, $(free -m | awk '/Mem/{print $2}') MB"
+normal primeira
+T=$SECONDS; for i in $(seq 14); do voar && break; sleep 2; done; voar && ok "tela inicial apareceu (até $((22+SECONDS-T))s)" || ruim "tela inicial não apareceu em $((22+SECONDS-T))s"; foto inicial
+fecha; normal segunda
+adb shell input keyevent KEYCODE_HOME; sleep 3; normal volta
+echo "== queda em Java logo ao abrir"; fecha; abre; nasce 0.3; echo "  contagem antes: $(conta)"; adb shell am crash $(pid); sleep 3; echo "  pid depois: $(pid) $(motivos 1)"
+adb shell input keyevent KEYCODE_HOME; sleep 1; ajuda queda-java "$F" "do próprio aplicativo"
+echo "== botão Enviar relatório"; toca "Enviar relatório" && sleep 3 && { f=$(frente); echo "$f" | grep -qiE 'chooser|resolver|intentresolver' && ok "relatório: abriu a escolha ($f)" || ruim "relatório: $f"; foto relatorio; adb shell input keyevent KEYCODE_BACK; sleep 1; }
+echo "== botão Abrir de novo"; toca "Abrir de novo" || ruim "botão não achado"; sleep 22; foto denovo; [ "$(conta)" = 0 ] && [ -n "$(pid)" ] && ok "abrir de novo: jogo aberto" || ruim "abrir de novo: contagem=$(conta) pid=$(pid)"
+echo "== parte que desenha a página cai com o jogo aberto"; w=$(adb shell ps -A -o PID,NAME | grep -E 'webview.*sandboxed|sandboxed_process' | awk '{print $1}' | tail -1); echo "  processo: $w"; [ -n "$w" ] && adb shell kill -9 $w; sleep 14; foto pagina; [ -n "$(pid)" ] && [ "$(frente)" = "$A" ] && ok "página caiu: voltou sozinho" || ruim "página caiu: pid=$(pid) frente=$(frente)"
+echo "== queda nativa logo ao abrir"; fecha; abre; nasce 0.3; adb shell kill -SEGV $(pid); sleep 3; echo "  pid depois: $(pid) $(motivos 1)"
+adb shell input keyevent KEYCODE_HOME; sleep 1; ajuda queda-nativa "$F" "peça interna|driver de vídeo"
+toca "Abrir de novo"; sleep 22; fecha
+echo "== morto duas vezes sem motivo"; abre; nasce 0.3; adb shell kill -9 $(pid); sleep 2; echo "  1ª: contagem=$(conta) $(motivos 1)"; abre; nasce 0.3; echo "  2ª abertura: contagem=$(conta)"; adb shell kill -9 $(pid); sleep 2
+ajuda morto-2x "$F" "não informou"
+toca "Abrir de novo"; sleep 22; fecha
+echo "== sem WebView"; W=$(adb shell dumpsys webviewupdate 2>/dev/null | grep -m1 -i 'current webview package' | grep -oE 'com\.[a-z.]+' | head -1); echo "  peça: $W"
+for w in $W com.google.android.webview com.android.webview com.android.chrome; do adb shell pm disable-user --user 0 $w 2>/dev/null | tr -d '\r'; done; sleep 4
+abre; sleep 4; t=$(textos); if echo "$t" | grep -q "O jogo não conseguiu abrir"; then ok "sem-webview: tela de ajuda"; echo "$t" | grep -q "Android System WebView" && ok "sem-webview: motivo certo" || ruim "sem-webview: motivo diferente"; echo "  texto: $t"
+else sleep 18; [ "$(conta)" = 0 ] && [ -n "$(pid)" ] && ok "sem-webview: este Android devolveu a peça sozinho e o jogo abriu" || ruim "sem-webview: nem a ajuda nem o jogo"; fi; foto sem-webview
+for w in $W com.google.android.webview com.android.webview com.android.chrome; do adb shell pm enable $w >/dev/null 2>&1; done; sleep 5; fecha
+adb shell input keyevent KEYCODE_HOME; normal depois-do-webview; fecha
+echo "== disco quase cheio"; L=$(adb shell df /data | tail -1 | awk '{print $4}'); adb shell "dd if=/dev/zero of=/data/local/tmp/cheio bs=1048576 count=$((L/1024-2))" 2>/dev/null
+normal cheio; adb shell rm -f /data/local/tmp/cheio
+echo "saídas: $(motivos 12)"
+echo "RESULTADO API $api: $ruins falha(s)"; [ $ruins = 0 ]
