@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V113';
+  var FS_VER = 'V114';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -37,6 +37,7 @@
   try { var rw = JSON.parse(sessionStorage.getItem('fs.rl51w') || 'null'); RELOADED = !!(rw && typeof rw.t === 'number' && Date.now() - rw.t < 30000); } catch (e) {}
   // acabou de escolher o voo (a escolha recarrega a página): vai direto para o jogo
   try { var goT = +sessionStorage.getItem('fs.go') || 0; sessionStorage.removeItem('fs.go'); if (Date.now() - goT < 60000) RELOADED = true; } catch (e) {}
+  window.__fsDireto = RELOADED ? 1 : 0; window.__fsVer = FS_VER;
   var me = null; // usuário Firebase atual
   var MODE = null; // {member, anon, ban, admin, uid} vindo do adaptador
   function uid() { return me ? me.uid : 'local'; }
@@ -272,9 +273,9 @@
   var homeOpen = true, root = null;
   var CSS = '' +
     /* só horizontal no celular (no app o Android já trava deitado; no navegador do celular pede para girar) */
-    '#fsrot{display:none}@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){html.fs-web #fsrot{display:flex;position:fixed;inset:0;z-index:2147483600;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070b11;color:#e8eef4;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px}}' +
+    '#fsrot{display:none}@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){html.fs-web #fsrot{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#070b11;color:#e8eef4;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px}}' +
     '#fsrot i{font-style:normal;font-size:46px;display:inline-block;animation:fsrotk 1.8s ease-in-out infinite}@keyframes fsrotk{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}' +
-    '#fsh{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;color:#e8eef4;font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
+    '#fsh{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;display:flex;flex-direction:column;color:#e8eef4;font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
     'background:radial-gradient(120% 90% at 80% 0%,#1d3550 0%,#0c1622 55%,#070b11 100%);overflow:auto;-webkit-tap-highlight-color:transparent}' +
     '#fsh *{box-sizing:border-box}#fsh button{font:inherit;color:inherit;cursor:pointer}' +
     '#fsh .fh-top{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left))}' +
@@ -301,7 +302,7 @@
     '#fsh .fh-btn{background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;padding:10px 14px}' +
     '#fsh .fh-btn.fh-pri{background:#5cc8ff;color:#04121d;border-color:#5cc8ff;font-weight:700}' +
     '#fsh .fh-muted{opacity:.65;font-size:13px}' +
-    '#fsh .fh-pane{position:fixed;inset:0;z-index:50;background:#070b11;opacity:1;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}' +
+    '#fsh .fh-pane{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#070b11;opacity:1;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}' +
     '#fsh .fh-pane h2{margin:0;font-size:19px}#fsh .fh-pane .fh-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}#fsh .fh-pane .fh-hd .fh-btn{margin-left:auto}' +
     '#fsh .fh-pane .fh-bd{flex:1;overflow:auto}' +
     '#fsh table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}' +
@@ -317,7 +318,7 @@
     '#fsh .fh-flash{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:#3a1d1a;border:1px solid #ff8a7a;color:#ffe2dc;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}' +
     '#fsnotice{position:fixed;z-index:2147483600;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(620px,94vw);background:#10263a;border:1px solid #5cc8ff;color:#e8eef4;border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:14px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0008}' +
     '#fsnotice button{background:#5cc8ff;color:#04121d;border:0;border-radius:10px;padding:7px 12px;font-weight:700}' +
-    '#fsrep{position:fixed;inset:0;z-index:2147483500;background:#000a;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));font:13px/1.35 Inter,system-ui,sans-serif;color:#e8eef4}' +
+    '#fsrep{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483500;background:#000a;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));font:13px/1.35 Inter,system-ui,sans-serif;color:#e8eef4}' +
     '#fsrep .fr-box{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;background:#0b1622;border:1px solid #c9a96e66;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #000c}' +
     '#fsrep .fr-hd{background:#050b12;color:#d8b878;text-align:center;font-weight:800;letter-spacing:.12em;font-size:17px;padding:10px}' +
     '#fsrep .fr-bd{overflow:auto;padding:12px 16px}#fsrep .fr-sub{font-weight:700;letter-spacing:.04em;opacity:.8;margin-bottom:8px}' +
