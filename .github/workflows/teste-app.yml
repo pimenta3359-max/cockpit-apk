@@ -1,0 +1,50 @@
+name: Teste de abertura do app (emulador)
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: APK a testar
+        default: https://github.com/pimenta3359-max/cockpit-apk/releases/latest/download/cockpit-fs.apk
+      apis:
+        description: versões do Android (API)
+        default: '[30,33,35]'
+permissions:
+  contents: read
+jobs:
+  abre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(inputs.apis) }}
+    env:
+      URL: ${{ inputs.url }}
+      API: ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Baixar o APK
+        run: |
+          case "$URL" in https://github.com/pimenta3359-max/*) ;; *) echo "endereço não permitido"; exit 1;; esac
+          curl -sSfL -o app.apk "$URL"; ls -la app.apk; sha256sum app.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash teste/abertura.sh app.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abertura-api${{ matrix.api }}
+          path: saida
+          retention-days: 3
