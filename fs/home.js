@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V114';
+  var FS_VER = 'V115';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -206,7 +206,7 @@
     var d = document.createElement('div'); d.id = 'fsrep'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Relatório de voo');
     d.innerHTML = '<div class="fr-box"><div class="fr-hd">RELATÓRIO DE VOO</div><div class="fr-bd">' +
       '<div class="fr-sub">Diário técnico e de viagem da aeronave</div>' +
-      '<div class="fr-tags"><span><b>Data</b>' + new Date(r.d).toLocaleDateString('pt-BR') + '</span><span><b>Piloto</b>' + esc(r.pil) + ' · ' + esc(ROLE[e.role] || '') + '</span><span><b>Aeronave</b>Gulfstream ' + esc(e.ac) + '</span></div>' +
+      '<div class="fr-tags"><span><b>Data</b>' + new Date(r.d).toLocaleDateString('pt-BR') + '</span><span><b>Piloto</b>' + esc(r.pil) + ' · ' + esc(ROLE[e.role] || '') + '</span><span><b>Aeronave</b>' + (/^G\d/.test(e.ac || '') ? 'Gulfstream ' : '') + esc(e.ac) + '</span></div>' +
       '<p class="fr-line">Voo: <b>' + esc(e.dep) + ' → ' + esc(e.arr) + '</b> · Pista de decolagem: <b>' + esc(r.dRw || '—') + '</b> · Pista de pouso: <b>' + esc(r.aRw || '—') + '</b></p>' +
       '<p class="fr-line">Passageiros: <b>' + r.pax + '</b> · Carga: <b>' + lb(r.cgo) + '</b> · Peso bruto na saída: <b>' + lb(r.gw) + '</b></p>' +
       '<div class="fr-sec">Resumo do voo</div><div class="fr-cols">' +
@@ -374,8 +374,8 @@
       var nc = 0; try { nc = +localStorage.getItem('fs.nc98') || 0; } catch (e) {}
       var hot = nc && Date.now() - nc < 7 * 864e5;
       return '<div class="fh-card fh-alt' + (hot ? ' fh-hot' : '') + '"><b>Jogar pelo navegador</b><div class="fh-muted" style="margin:4px 0 10px">' +
-        (hot ? 'O app fechou sozinho por um erro do driver de vídeo deste celular. ' : '') +
-        'No navegador (Chrome ou o seu navegador padrão) o vídeo roda separado: se o driver travar, o jogo não fecha. Mesma conta, mesmos voos.</div>' +
+        (hot ? 'O app fechou sozinho neste celular há pouco. ' : '') +
+        'No navegador (Chrome ou o seu navegador padrão) o vídeo roda separado e o jogo aguenta melhor. Mesma conta, mesmos voos.</div>' +
         '<button class="fh-btn fh-pri" data-a="chrome">Abrir no navegador</button></div>';
     }
     if (isInst() || !/Android/i.test(navigator.userAgent || '')) return '';
