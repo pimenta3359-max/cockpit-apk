@@ -5,6 +5,14 @@
  */
 (function () {
   'use strict';
+  /* o driver de vídeo travou e o app abriu um processo novo: volta ao mesmo voo */
+  try {
+    var rn = JSON.parse(localStorage.getItem('fs.rein') || 'null'); localStorage.removeItem('fs.rein');
+    if (rn && rn.s && Date.now() - rn.t < 45000) {
+      for (var rk in rn.s) sessionStorage.setItem(rk, rn.s[rk]);
+      if (rn.s['fs.flight']) { sessionStorage.setItem('fs.go', String(Date.now())); sessionStorage.setItem('fs.ld95', String(Date.now() + 6e4)); }
+    }
+  } catch (e) {}
   var cfg = window.FS_FIREBASE;
   if (!cfg || !window.firebase || window.claude) return;
 
