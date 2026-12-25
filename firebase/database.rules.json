@@ -43,6 +43,21 @@
           ".write": "((auth != null && auth.uid === $uid) && auth.token.email != null && !data.exists() && root.child('fs/redeemed/'+newData.child('h').val()).val() === auth.uid) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true)"
         }
       },
+      "wfcodes": {
+        ".write": false
+      },
+      "wfred": {
+        "$h": {
+          ".read": "(auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true))",
+          ".write": "(auth != null && auth.token.email != null && (!root.child('fs/bans/'+auth.uid).exists() || root.child('fs/bans/'+auth.uid+'/until').val() < now) && (root.child('fs/access/'+auth.uid).exists() || root.child('fs/admins/'+auth.uid).val() === true) && !data.exists() && newData.val() === auth.uid && root.child('fs/wfcodes/'+$h).exists() && !root.child('fs/wfaccess/'+auth.uid).exists()) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true)"
+        }
+      },
+      "wfaccess": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid)",
+          ".write": "((auth != null && auth.uid === $uid) && auth.token.email != null && !data.exists() && root.child('fs/wfred/'+newData.child('h').val()).val() === auth.uid) || (auth != null && root.child('fs/admins/'+auth.uid).val() === true)"
+        }
+      },
       "sess": {
         "$uid": {
           ".read": "(auth != null && auth.uid === $uid)",

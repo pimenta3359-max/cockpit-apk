@@ -6,6 +6,9 @@
 //   ACAO=codigos LISTA="n:hash,..."  grava fs/codes/<hash> = {n} (só a impressão do código, nunca o código)
 //   ACAO=falhas CHAVE=<chave pública PEM em base64>  lê fs/diag67 (registro de falhas dos aparelhos) e
 //                        imprime só o conteúdo CRIPTOGRAFADO com essa chave (o log do Actions é público)
+//   ACAO=wf              regras + códigos do check-in de Wolf's Fang (fs/wfcodes). A lista não passa por aqui aberta:
+//                        o robô cria uma chave na hora, publica só a parte pública no ramo "chave-wf", espera a lista
+//                        cifrada com ela no mesmo ramo, grava e apaga o ramo. O log mostra só a contagem.
 // Credencial: o mesmo segredo do clima (FIREBASE_DB_SECRET ou FIREBASE_SA). Nada de chave no código.
 'use strict';
 const fs = require('fs');
@@ -50,7 +53,7 @@ async function regras() {
 
 (async () => {
   if (UID) console.log('::add-mask::' + UID);
-  if (!['regras', 'admin', 'remover', 'codigos', 'falhas'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
+  if (!['regras', 'admin', 'remover', 'codigos', 'falhas', 'wf'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
   if ((ACAO === 'admin' || ACAO === 'remover') && !/^[A-Za-z0-9]{20,64}$/.test(UID))
     throw new Error('ID de piloto inválido. Copie em Minha conta → "Seu ID de piloto" (não é o e-mail).');
   await cred();
@@ -75,6 +78,38 @@ async function regras() {
     await call('PATCH', 'fs/codes', novo);
     const total = Object.keys(JSON.parse(await call('GET', 'fs/codes')) || {}).length;
     console.log(Object.keys(novo).length + ' códigos gravados (total no banco: ' + total + ').');
+  }
+  if (ACAO === 'wf') {
+    const crypto = require('crypto');
+    const API = 'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY, H = { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'cockpit-fs' };
+    const gh = async (m, p2, b) => { const r = await fetch(API + p2, { method: m, headers: H, body: b && JSON.stringify(b) }); return { s: r.status, j: r.status === 204 ? null : await r.json().catch(() => null) }; };
+    const RAMO = 'chave-wf';
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
+    await gh('DELETE', '/git/refs/heads/' + RAMO);
+    const base = await gh('GET', '/git/ref/heads/main');
+    let r = await gh('POST', '/git/refs', { ref: 'refs/heads/' + RAMO, sha: base.j.object.sha });
+    if (r.s !== 201) throw new Error('não criou o ramo da chave: HTTP ' + r.s);
+    try {
+      r = await gh('PUT', '/contents/publica.pem', { message: 'Chave da vez [skip ci]', branch: RAMO, content: Buffer.from(publicKey).toString('base64') });
+      if (r.s !== 201) throw new Error('não publicou a chave: HTTP ' + r.s);
+      console.log('Chave da vez publicada. Esperando a lista cifrada…');
+      let txt = '';
+      for (let i = 0; i < 50 && !txt; i++) {
+        await new Promise((ok) => setTimeout(ok, 5000));
+        const c = await gh('GET', '/contents/lista.txt?ref=' + RAMO);
+        if (c.s === 200) txt = Buffer.from(c.j.content, 'base64').toString('utf8');
+      }
+      if (!txt) throw new Error('a lista não chegou');
+      const p3 = JSON.parse(txt), b64 = (x) => Buffer.from(x, 'base64');
+      const k = crypto.privateDecrypt({ key: privateKey, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, b64(p3.k));
+      const d = crypto.createDecipheriv('aes-256-gcm', k, b64(p3.iv)); d.setAuthTag(b64(p3.tag));
+      const itens = JSON.parse(Buffer.concat([d.update(b64(p3.d)), d.final()]).toString('utf8')), novo = {};
+      for (const [n, h] of itens) { if (!/^\d{1,4}$/.test(String(n)) || !/^[0-9a-f]{64}$/.test(h)) throw new Error('lista inválida'); novo[h] = { n: +n }; }
+      if (!Object.keys(novo).length) throw new Error('lista vazia');
+      await regras();
+      await call('PATCH', 'fs/wfcodes', novo);
+      console.log(Object.keys(novo).length + ' códigos de Wolf\'s Fang gravados (total no banco: ' + Object.keys(JSON.parse(await call('GET', 'fs/wfcodes')) || {}).length + ').');
+    } finally { await gh('DELETE', '/git/refs/heads/' + RAMO); }
   }
   if (ACAO === 'falhas') {
     // Nada legível vai para o log: AES-256-GCM com chave aleatória, e essa chave cifrada com RSA-OAEP.

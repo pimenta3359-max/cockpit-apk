@@ -6,7 +6,7 @@ on:
       acao:
         description: "O que fazer"
         type: choice
-        options: [admin, regras, remover, codigos, falhas]
+        options: [admin, regras, remover, codigos, falhas, wf]
         default: admin
       uid:
         description: "Seu ID de piloto (app → Minha conta). Não é o e-mail."
@@ -22,7 +22,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write # só a ação "wf" usa: ramo temporário da chave
 
 concurrency:
   group: firebase-admin
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   firebase:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,6 +42,7 @@ jobs:
           UID_PILOTO: ${{ inputs.uid }}
           LISTA: ${{ inputs.lista }}
           CHAVE: ${{ inputs.chave }}
+          GH_TOKEN: ${{ inputs.acao == 'wf' && github.token || '' }}
           FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/admin.js
