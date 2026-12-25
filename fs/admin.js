@@ -11,7 +11,7 @@
     U = utils;
     var FA = U.FA, R = function (p) { return FA.rtdb.ref(FA.root + p); };
     var TS = firebase.database.ServerValue.TIMESTAMP;
-    var st = { lobby: {}, fd: {}, flights: {}, fkeys: {}, prof: {}, bans: {}, notice: null, pilots: null, codes: {}, redeemed: {}, diag: {}, tab: 'online', follow: null, form: null, open: null };
+    var st = { lobby: {}, fd: {}, flights: {}, fkeys: {}, prof: {}, bans: {}, notice: null, pilots: null, codes: {}, redeemed: {}, wfcodes: {}, wfred: {}, diag: {}, tab: 'online', follow: null, form: null, open: null };
     var p = pane('Painel do admin', '<div class="fa-tabs"></div><div class="fa-body"><p class="fh-muted">Carregando…</p></div>');
     p.classList.add('fa');
     var offs = [];
@@ -21,7 +21,7 @@
       offs.push(function () { r.off('value', h); });
     }
     on('_rooms/lobby', 'lobby'); on('fd', 'fd'); on('flights', 'flights'); on('fkeys', 'fkeys'); on('_profiles', 'prof'); on('bans', 'bans'); on('notice', 'notice');
-    on('codes', 'codes'); on('redeemed', 'redeemed'); on('diag67', 'diag');
+    on('codes', 'codes'); on('redeemed', 'redeemed'); on('wfcodes', 'wfcodes'); on('wfred', 'wfred'); on('diag67', 'diag');
     // ao fechar o painel, para de ouvir o banco
     var mo = new MutationObserver(function () { if (!p.isConnected) { offs.forEach(function (f) { f(); }); mo.disconnect(); } });
     mo.observe(p.parentNode, { childList: true });
@@ -154,8 +154,15 @@
         return '<tr><td>#' + r[1] + '</td><td>' + (u ? U.esc(nameOf(u)) + ' <span class="fh-muted">(' + U.esc(String(u).slice(0, 6)) + '…)</span>' : '<span class="fh-muted">livre</span>') + '</td><td>' +
           (u ? '<button class="fh-btn" data-fa="free" data-v="' + U.esc(r[0]) + '">Liberar</button>' : '') + '</td></tr>';
       }).join('');
+      /* check-in de Wolf's Fang: só os já usados (os outros não têm nada para mostrar) */
+      var wt = Object.keys(st.wfcodes).length, wu = Object.keys(st.wfred).filter(function (h) { return st.wfred[h]; });
+      var wf = !wt && !wu.length ? '' : '<h3 style="margin:22px 0 6px">Check-in de Wolf\'s Fang</h3><p class="fh-muted">' + wt + ' códigos · ' + wu.length + ' em uso · ' + (wt - wu.length) + ' livres. Um jogador por código. "Liberar" tira o acesso daquele jogador e deixa o código livre de novo.</p>' +
+        (wu.length ? '<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Usado por</th><th></th></tr></thead><tbody>' + wu.map(function (h) { return [h, (st.wfcodes[h] || {}).n || 0]; }).sort(function (a, b) { return a[1] - b[1]; }).map(function (r) {
+          var u = st.wfred[r[0]];
+          return '<tr><td>#' + r[1] + '</td><td>' + U.esc(nameOf(u)) + ' <span class="fh-muted">(' + U.esc(String(u).slice(0, 6)) + '…)</span></td><td><button class="fh-btn" data-fa="freewf" data-v="' + U.esc(r[0]) + '">Liberar</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="fh-muted">Ninguém fez check-in ainda.</p>');
       return '<p class="fh-muted">' + n + ' códigos · ' + (n - free) + ' em uso · ' + free + ' livres. Cada código vale para uma conta; a lista com os códigos fica só com você (o banco guarda só uma impressão de cada um). "Liberar" tira o acesso daquela conta e deixa o código ser usado por outra.</p>' +
-        '<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Usado por</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>';
+        '<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Usado por</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>' + wf;
     }
 
     /* Registro de bordo enviado quando o app fechou sem querer (a cada 2 s: aeroporto, tela, fps, memória, erros). */
@@ -291,6 +298,12 @@
         var who = st.redeemed[v];
         if (!confirm('Liberar o código? A conta ' + nameOf(who) + ' perde o acesso ao multiplayer e o código pode ser usado por outra conta.')) return;
         R('access/' + who).remove().then(function () { return R('redeemed/' + v).remove(); }).then(function () { msg('Código liberado.', true); }, fail);
+        return;
+      }
+      if (a === 'freewf') {
+        var wh = st.wfred[v]; if (!wh) return;
+        if (!confirm('Liberar o código do check-in? ' + nameOf(wh) + ' perde o acesso à experiência de Wolf\'s Fang e o código pode ser usado por outro jogador.')) return;
+        R('wfaccess/' + wh).remove().then(function () { return R('wfred/' + v).remove(); }).then(function () { msg('Código do check-in liberado.', true); }, fail);
         return;
       }
       if (a === 'unban') { R('bans/' + v).remove().then(function () { msg('Banimento retirado.', true); }, fail); return; }
