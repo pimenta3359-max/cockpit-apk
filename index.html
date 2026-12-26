@@ -5704,6 +5704,7 @@ const m=L=>{L.sort((x,y)=>x-y);const n=Math.max(1,Math.floor(L.length*.85));let 
 a.v=y>x*1.02?0:1;a.b=0;a.q=[[],[]];a.f=t+3e5;Wo.ab122=x.toFixed(1)+">"+y.toFixed(1)}
 function msk122(sentado){
 if(msk122.off||aut122.o&&!aut122.o.v||typeof He!=="undefined"&&(He.inside||He.rend)||Bt.tp)return false;
+if(pk){const t=performance.now();if(t-(msk122.u||0)>1200)msk122.e=t+2000;msk122.u=t;if(t<msk122.e){msk122.h=null;return false}}
 const d=Lk.W&&Lk.W.door;msk122.h=null;if(d&&d.hole&&d.hole.visible){if(!sentado)return false;msk122.h=d.hole}
 const r=Lk.r;if(msk122.k===undefined){const c=r.getContext().getContextAttributes();msk122.k=!!(r.state&&r.renderLists&&c&&c.stencil)}return msk122.k&&r.getRenderTarget()===null}
 function des122(r,W,cW,C,cC){
@@ -5720,7 +5721,7 @@ if(o.n){C.autoUpdate=false;o.f=2;r.render(C,cC)}
 }finally{o.f=0;if(h)h.visible=true;C.autoUpdate=au;gl.disable(gl.STENCIL_TEST);gl.depthRange(0,1)}
 }
 function aqu122(l){
-if(aqu122.off||l>3300||l<250||!Lk||jk.on||jk.ext||EFB_ON||Bt.on||document.hidden)return;const t=performance.now();if(t-(aqu122.t||0)<950)return;
+if(pk||nat128()||aqu122.off||l>3300||l<250||!Lk||jk.on||jk.ext||EFB_ON||Bt.on||document.hidden)return;const t=performance.now();if(t-(aqu122.t||0)<950)return;
 aqu122.t=t;try{fim127();render3(t)}catch(e){aqu122.off=1}aqu122.t=performance.now()}
 /* fim mundo 112 */(async()=>{const A=window.claude;if(!A||typeof A.use!=="function"){setSync("Modo local","warn");net51Init({cw:false});return}[TA,bA,xA]=await Promise.all([A.use("db"),A.use("user"),A.use("room")]);net51Init({cw:true,room:!!xA});if(bA){try{KA=await bA.id();const A=await bA.can("data.write");Ne.canW=A;if(A===false)setRO(true);const Z=await bA.me();if(KA)_A[KA]=_A[KA]||Z}catch(A){}}if(TA){if(typeof mpChooseFlight==="function")await mpChooseFlight(TA);SA=TA.doc("cockpit/"+(LA==="2"?"voo2":"main"));FA=TA.doc("cockpit/main");subscribe();if(typeof mpStart==="function")mpStart(TA)}else{setSync("Modo local","warn");const A=R("#note");A.textContent="Modo local: nesta visualização o compartilhamento ao vivo não está disponível. Abra o link publicado para voar junto.";A.hidden=false}await net51Room()})()}</script>
 
