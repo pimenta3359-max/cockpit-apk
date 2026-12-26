@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V136';
+  var FS_VER = 'V137';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -98,7 +98,7 @@
   var CUR = 'fs.log.cur';
   var cur = LS.get(CUR, null), last = null, quietSince = 0;
   function nearApt(st) { try { return (typeof mpNearApt === 'function' && mpNearApt(st.lat, st.lon)) || null; } catch (e) { return null; } }
-  var AC_NOME = { g550: 'G550', g650: 'G650', m2000: 'Mirage 2000D' };
+  var AC_NOME = { g550: 'G550', g650: 'G650', m2000: 'Mirage 2000D', aw139: 'AW139' };
   function acNome(a) { return AC_NOME.hasOwnProperty(a) ? AC_NOME[a] : 'G550'; }
   function acType(f) { return acNome(LS.raw('fs.act.' + f, 'g550')); }
   function km(a, b) { var r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; }
@@ -549,7 +549,8 @@
     var cur = LS.raw('fs.act.' + ((window.__fsHook && window.__fsHook.flt()) || '1'), 'g550');
     pane('Escolha o avião', '<div class="fh-acs">' +
       [['g550', 'Gulfstream G550', 'PlaneView · alcance 6.750 nm · até 19 passageiros'], ['g650', 'Gulfstream G650', 'PlaneView II · alcance 7.000 nm · Mach 0,925'],
-       ['m2000', 'Mirage 2000D', 'Caça biposto · piloto e navegador · pós-combustão · Mach 2,2']].map(function (x) {
+       ['m2000', 'Mirage 2000D', 'Caça biposto · piloto e navegador · pós-combustão · Mach 2,2'],
+       ['aw139', 'AW139', 'Helicóptero VIP · 2 pilotos e 5 passageiros · transfer automático']].map(function (x) {
         return '<button class="fh-ac' + (x[0] === cur ? ' fh-on' : '') + '" data-a="ac" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
       }).join('') + '</div><p class="fh-muted" style="margin-top:12px">Depois você escolhe no mapa onde vai aparecer e, por fim, o voo e o código. Se o voo já tiver tripulação, você entra no avião e no lugar onde ele já está.</p>');
   }

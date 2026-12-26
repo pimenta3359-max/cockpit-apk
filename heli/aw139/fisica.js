@@ -70,10 +70,12 @@ export function criaFisica(){
       if(!s.noChao&&!toca&&vd>s.batida)s.batida=vd;toca++;
       const Fz=Math.max(0,g.k*Math.min(f,.55)+(f>.42?6e5*(f-.42):0)+g.c*vd);s.carga3[i]=Fz;
       /* atrito: ao longo da roda (solta ou com freio) e de lado */
-      const ch=Math.cos(s.psi),sh=Math.sin(s.psi),vf=vn*ch+ve*sh,vl=-vn*sh+ve*ch,at=s.trem>.98?(g.freio?.022+.55*c.freio:.022):.6,Ff=-Fz*at*lim(vf*3.5,-1,1),Fl=-Fz*.72*lim(vl*3.5,-1,1);
+      const ch=Math.cos(s.psi),sh=Math.sin(s.psi),vf=vn*ch+ve*sh,vl=-vn*sh+ve*ch,at=s.trem>.98?(g.freio?.022+.55*c.freio:.022):.6,Ff=-Fz*at*lim(vf*3.5,-1,1),Fl=-Fz*(i===0&&s.trem>.98&&c.freio<.5?.05:.72)*lim(vl*3.5,-1,1);
       const Fn=Ff*ch-Fl*sh,Fe=Ff*sh+Fl*ch,Fx=m00*Fn+m10*Fe-m20*Fz,Fy=m01*Fn+m11*Fe-m21*Fz,Fzb=m02*Fn+m12*Fe-m22*Fz;
       X+=Fx;Y+=Fy;Z+=Fzb;L+=y*Fzb-z*Fy;Mm+=z*Fx-x*Fzb;N+=x*Fy-y*Fx}
     s.noChao=toca>0;
+    /* apoiado nas rodas a máquina não tomba em curva: segura a inclinação na medida do peso que está no chão */
+    if(toca){const pe=Math.min(1,(s.carga3[0]+s.carga3[1]+s.carga3[2])/(M*G));L-=(lim(s.phi,-.5,.5)*3e5+s.p*5e4)*pe}
     /* integração */
     const fn=m00*X+m01*Y+m02*Z,fe=m10*X+m11*Y+m12*Z,fd=m20*X+m21*Y+m22*Z;
     s.ax=X/M;s.ay=Y/M;s.nz=-Z/M/G;s.vn+=fn/M*DT;s.ve+=fe/M*DT;s.vd+=(fd/M+G)*DT;

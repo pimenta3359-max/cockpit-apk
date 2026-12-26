@@ -47,7 +47,7 @@ export function criaAfcs(F){
   function ia(dt){
     a.t+=dt;const f=a.fase,d=a.dist,dA=giro(a.rumo-s.psi);
     if(f==="PREFLIGHT_AUTO"){a.man.col=0;c.freio=1;a.hdgRef=s.psi;a.hov=true;a.velU=a.velV=0;a.usaAgl=false;a.altRef=s.alt-2;a.iC=0;if(s.nr>.985&&a.t>1.5){voa("VERTICAL_TAKEOFF");a.iC=.2}return}
-    if(f==="VERTICAL_TAKEOFF"){c.freio=0;a.hov=true;a.vsMax=2.6;a.altRef=a.saiAlt+26;const x=(a.saiN-s.n)*.25,y=(a.saiE-s.e)*.25,cp=Math.cos(s.psi),sp=Math.sin(s.psi);a.velU=lim(x*cp+y*sp,-2,2);a.velV=lim(-x*sp+y*cp,-2,2);
+    if(f==="VERTICAL_TAKEOFF"){c.freio=0;a.hov=true;a.usaAgl=false;a.vsMax=2.6;a.altRef=a.saiAlt+26;const x=(a.saiN-s.n)*.25,y=(a.saiE-s.e)*.25,cp=Math.cos(s.psi),sp=Math.sin(s.psi);a.velU=lim(x*cp+y*sp,-2,2);a.velV=lim(-x*sp+y*cp,-2,2);
       if(s.alt>a.saiAlt+15.5)s.tremCmd=0;if(s.alt>a.saiAlt+20){a.hdgRef+=lim(giro(a.rumo-a.hdgRef),-.25*dt,.25*dt);if(Math.abs(dA)<.14)voa("TRANSITION_CLIMB")}return}
     if(f==="TRANSITION_CLIMB"){a.hov=false;a.nav=a.ias=true;a.hdgRef=a.rumo;a.vsMax=6;a.iasRef=Math.min(a.kt,a.t<.1?35:Math.min(a.iasRef+2.6*dt,s.ias+14));if(a.t<.1)a.iasRef=35;a.altRef=s.ias<35?a.saiAlt+34:a.cruz;if(Math.abs(s.alt-a.cruz)<25&&s.ias>a.kt-12||d<freia(s.gs/1.944)+900)voa("CRUISE_TO_DEST");return}
     if(f==="CRUISE_TO_DEST"){a.nav=a.ias=true;a.hdgRef=a.rumo;a.vsMax=6;a.iasRef=a.kt;const rampaA=a.dest.alt+18+d*.12;a.altRef=Math.min(a.cruz,rampaA);if(d<freia(s.gs/1.944)+250)voa("DECEL_APPROACH");return}
