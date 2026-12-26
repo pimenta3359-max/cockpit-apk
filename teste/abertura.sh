@@ -1,6 +1,6 @@
 #!/bin/bash
 # Abre o app num Android limpo (sem dados de jogador), derruba de propósito e confere a tela de ajuda.
-P=io.github.cockpitfs; A=$P/.MainActivity; ruins=0
+P=io.github.cockpitfs; E=$P/.MainActivity; A=$P/.Jogo; ruins=0
 ok(){ echo "OK     $*"; }; ruim(){ echo "FALHA  $*"; ruins=$((ruins+1)); }
 adb wait-for-device; adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
@@ -23,7 +23,7 @@ voar(){ adb exec-out screencap -p > v.png; /tmp/v/bin/python -c "
 from PIL import Image;im=Image.open('v.png').convert('RGB').crop((0,0,2400,1080));im.thumbnail((1200,1200))
 n=sum(1 for r,g,b in im.getdata() if r>195 and 150<g<215 and 70<b<140 and r-b>70);print('  dourado',n);raise SystemExit(n<2200)"; }
 conta(){ adb shell cat /data/data/$P/shared_prefs/fs_bb.xml 2>/dev/null | grep -oE 'name="ab" value="[0-9]+"' | grep -oE '[0-9]+'; }
-abre(){ adb shell am start -W -n $A 2>&1 | grep -E 'TotalTime|Error' | tr -s ' '; }
+abre(){ adb shell am start -W -n $E 2>&1 | grep -E 'TotalTime|Error' | tr -s ' '; }
 fecha(){ adb shell am force-stop $P; sleep 1; }
 nasce(){ for i in $(seq 40); do p=$(pid); [ -n "$p" ] && break; sleep 0.1; done; sleep ${1:-0.8}; }
 motivos(){ adb shell dumpsys activity exit-info $P 2>/dev/null | grep -oE 'reason=[0-9]+ \([^)]*\)' | head -${1:-4} | tr '\n' ' '; }
@@ -59,9 +59,15 @@ echo "== queda em Java logo ao abrir"; fecha; abre; nasce 0.3; echo "  contagem 
 adb shell input keyevent KEYCODE_HOME; sleep 1; ajuda queda-java "$F" "do próprio aplicativo"
 echo "== botão Enviar relatório"; toca "Enviar relatório" && sleep 3 && { f=$(frente); echo "$f" | grep -qiE 'chooser|resolver|intentresolver' && ok "relatório: abriu a escolha ($f)" || ruim "relatório: $f"; foto relatorio; adb shell input keyevent KEYCODE_BACK; sleep 1; }
 echo "== botão Abrir de novo"; toca "Abrir de novo" || ruim "botão não achado"; sleep 22; foto denovo; [ "$(conta)" = 0 ] && [ -n "$(pid)" ] && ok "abrir de novo: jogo aberto" || ruim "abrir de novo: contagem=$(conta) pid=$(pid)"
-echo "== V128: driver travou, processo novo"; p1=$(pid); adb shell am start -n "$P/$P.MainActivity\\\$Renasce" --ei pid $p1 2>&1 | tail -1; sleep 14; p2=$(pid); foto renasce; [ -n "$p2" ] && [ "$p2" != "$p1" ] && [ "$(frente)" = "$A" ] && ok "renasce: processo $p1 virou $p2" || ruim "renasce: $p1 -> $p2 frente=$(frente)"
-echo "== V128: tirar da lista de recentes encerra o processo"; p1=$(pid); k=$(adb shell am stack list 2>/dev/null | grep -oE "taskId=[0-9]+: $P" | grep -oE '[0-9]+' | head -1); adb shell am stack remove $k 2>/dev/null; adb shell am task remove $k >/dev/null 2>&1; sleep 4; p2=$(pid); [ "$p2" != "$p1" ] && ok "recentes: processo encerrado" || ruim "recentes: processo $p1 continua (tarefa $k)"; abre; sleep 16; foto depois-recentes; [ -n "$(pid)" ] && [ "$(frente)" = "$A" ] && ok "recentes: reabriu" || ruim "recentes: não reabriu"
+echo "== V128: driver travou, processo novo"; p1=$(pid); adb shell am start -n "$P/$P.Jogo\\\$Renasce" --ei pid $p1 2>&1 | tail -1; sleep 14; p2=$(pid); foto renasce; [ -n "$p2" ] && [ "$p2" != "$p1" ] && [ "$(frente)" = "$A" ] && ok "renasce: processo $p1 virou $p2" || ruim "renasce: $p1 -> $p2 frente=$(frente)"
+echo "== V128: tirar da lista de recentes encerra o processo"; p1=$(pid); k=$(adb shell am stack list 2>/dev/null | grep -oE "taskId=[0-9]+: $P" | grep -oE '[0-9]+' | head -1); adb shell am stack remove $k 2>/dev/null; adb shell am task remove $k >/dev/null 2>&1; abre; sleep 20; p2=$(pid); [ -n "$p2" ] && [ "$(frente)" = "$A" ] && ok "recentes: aberto na mesma hora ($p1 -> $p2)" || ruim "recentes: aberto na mesma hora, $p1 -> $p2 frente=$(frente)"; p1=$p2; k=$(adb shell am stack list 2>/dev/null | grep -oE "taskId=[0-9]+: $P" | grep -oE '[0-9]+' | head -1); adb shell am stack remove $k 2>/dev/null; adb shell am task remove $k >/dev/null 2>&1; for i in $(seq 15); do p2=$(pid); [ "$p2" != "$p1" ] && break; sleep 1; done; [ "$p2" != "$p1" ] && ok "recentes: processo encerrado (${i}s)" || ruim "recentes: processo $p1 continua (tarefa $k)"; abre; sleep 16; foto depois-recentes; [ -n "$(pid)" ] && [ "$(frente)" = "$A" ] && ok "recentes: reabriu" || ruim "recentes: não reabriu"
 echo "== parte que desenha a página cai com o jogo aberto"; w=$(adb shell ps -A -o PID,NAME | grep -E 'webview.*sandboxed|sandboxed_process' | awk '{print $1}' | tail -1); echo "  processo: $w"; [ -n "$w" ] && adb shell kill -9 $w; sleep 14; foto pagina; [ -n "$(pid)" ] && [ "$(frente)" = "$A" ] && ok "página caiu: voltou sozinho" || ruim "página caiu: pid=$(pid) frente=$(frente)"
+echo "== V131: driver derruba o jogo aberto, volta sozinho"
+for v in 1 2; do adb logcat -c; p1=$(pid); adb shell kill -SEGV $p1; sleep 3; foto "caiu$v"; sleep 12; p2=$(pid); f=$(frente); if [ -z "$p2" ] || [ "$f" != "$A" ]; then adb shell input keyevent KEYCODE_HOME >/dev/null; fi
+  [ -n "$p2" ] && [ "$p2" != "$p1" ] && [ "$f" = "$A" ] && ok "caiu $v: processo $p1 virou $p2 sozinho" || { ruim "caiu $v: $p1 -> $p2 frente=$f"; adb logcat -b main,system,events -d -v time 2>/dev/null | grep -E "FsEntrada|wm_(finish|destroy|resume|create|restart|task)|am_(crash|kill|proc_|finish|create|resume|restart|destroy)|Process .* has (died|crashed)|Force (finish|remov)|bad process|too many times" | grep -E "FsEntrada|cockpitfs|Process|Force|bad" | cut -c1-260 | tail -40; }
+  adb shell cat /data/data/$P/shared_prefs/fs_bb.xml 2>/dev/null | grep -oE '[0-9]+ (create|volta|resume|ajuda);' | tail -3 | tr '\n' ' '; echo; done
+foto caiu-fim
+echo "== V131: ícone do jogo com ele em segundo plano volta ao mesmo processo"; p1=$(pid); adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; p2=$(pid); [ "$p1" = "$p2" ] && [ "$(frente)" = "$A" ] && ok "ícone: mesmo jogo" || ruim "ícone: $p1 -> $p2 frente=$(frente)"
 echo "== queda nativa logo ao abrir"; fecha; abre; nasce 0.3; adb shell kill -SEGV $(pid); sleep 3; echo "  pid depois: $(pid) $(motivos 1)"
 adb shell input keyevent KEYCODE_HOME; sleep 1; ajuda queda-nativa "$F" "peça interna|driver de vídeo"
 toca "Abrir de novo"; sleep 22; fecha
