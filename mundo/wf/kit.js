@@ -25,7 +25,7 @@ export class Obra{
   }
   /* caixa apoiada em y; sem: faces que não aparecem (b baixo, t topo, f frente +z, r trás, e esquerda, d direita) */
   cx3(m,x,y,z,w,h,d,c,o={}){
-    const f=()=>{const X=w/2,Z=d/2,g=o.g||9,e=o.e||1,s=o.sem===undefined?"b":o.sem,O={gira:o.gira};
+    const f=()=>{const X=w/2,Z=d/2,g=o.g||9,e=o.e||1,s=o.sem===undefined?"b":o.sem,O={gira:o.gira,uv:o.uv};
       if(!s.includes("f"))this.q(m,[-X,0,Z],[X,0,Z],[X,h,Z],[-X,h,Z],c,g,e,O);if(!s.includes("r"))this.q(m,[X,0,-Z],[-X,0,-Z],[-X,h,-Z],[X,h,-Z],c,g,e,O);
       if(!s.includes("d"))this.q(m,[X,0,Z],[X,0,-Z],[X,h,-Z],[X,h,Z],c,g,e,O);if(!s.includes("e"))this.q(m,[-X,0,-Z],[-X,0,Z],[-X,h,Z],[-X,h,-Z],c,g,e,O);
       if(!s.includes("t"))this.q(m,[-X,h,Z],[X,h,Z],[X,h,-Z],[-X,h,-Z],o.ct||c,g,e,O);if(!s.includes("b"))this.q(m,[-X,0,-Z],[X,0,-Z],[X,0,Z],[-X,0,Z],c,g,e,O);
