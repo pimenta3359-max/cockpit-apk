@@ -26,7 +26,7 @@ export function move(o,e){
   /* trem: a perna do nariz recolhe para trás, as principais para dentro das asinhas */
   const u=1-e.gp,n=m.GEAR_NOSE,sv=seg(u,0,1);n.visible=u<.985;n.rotation.set(sv*1.75,-(e.dir||0)*(1-sv),0);n.position.y=z.GEAR_NOSE.p.y+sv*.12;
   for(const l of["R","L"]){const k=m["GEAR_MAIN_"+l],s=l==="R"?1:-1;k.visible=u<.985;k.rotation.set(-sv*1.62,0,0);k.position.y=z["GEAR_MAIN_"+l].p.y+sv*.22;k.position.x=z["GEAR_MAIN_"+l].p.x-s*sv*.06}
-  for(const l of["R","L"]){const s=l==="R"?1:-1,v=m["DOOR_VIP_"+l],k=l==="R"?e.vr:e.vl,a=seg(k,0,.16),b=seg(k,.1,1);v.position.set(s*.12*a,0,1.55*b);m["DOOR_COCKPIT_"+l].rotation.y=-s*1.1*seg(e.dc,0,1)}
+  for(const l of["R","L"]){const s=l==="R"?1:-1,v=m["DOOR_VIP_"+l],k=l==="R"?e.vr:e.vl,a=seg(k,0,.16),b=seg(k,.1,1);v.position.set(s*.12*a,0,1.55*b);m["DOOR_COCKPIT_"+l].rotation.y=-s*1.1*seg(l==="R"?e.dr:e.dl,0,1)}
   if(m.BAGAGEIRO){m.BAGAGEIRO.visible=e.br>.01||e.bl>.01;for(const l of["R","L"]){const k=m["DOOR_BAG_"+l],a=o.P["DOOR_BAG_"+l].eixo,h=Math.sin((l==="R"?.92:-.92)*seg(l==="R"?e.br:e.bl,0,1));k.quaternion.set(a[0]*h,a[1]*h,a[2]*h,Math.sqrt(1-h*h))}}
 }
 /* cabine de comando, painéis, sala VIP, comandos e telas: 6 a 8 desenhos */
