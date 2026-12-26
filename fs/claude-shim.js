@@ -8,6 +8,7 @@
   /* o driver de vídeo travou e o app abriu um processo novo: volta ao mesmo voo */
   try {
     var rn = JSON.parse(localStorage.getItem('fs.rein') || 'null'); localStorage.removeItem('fs.rein');
+    if (window.FsGl && typeof window.FsGl.volta === 'function' && window.FsGl.volta() === 1 && !rn) { var vv = JSON.parse(localStorage.getItem('fs.viv') || 'null'); if (vv && vv.s && Date.now() - vv.t < 12e4) rn = { t: Date.now(), s: vv.s }; }
     if (rn && rn.s && Date.now() - rn.t < 45000) {
       for (var rk in rn.s) sessionStorage.setItem(rk, rn.s[rk]);
       if (rn.s['fs.flight']) { sessionStorage.setItem('fs.go', String(Date.now())); sessionStorage.setItem('fs.ld95', String(Date.now() + 6e4)); }
