@@ -24,11 +24,16 @@ let F=null;
 /* formas de um lado, em (z,t) já arredondadas */
 export function formas(){if(F)return F;const q=(L,r)=>arr(L.map(p=>Y(p[0],p[1])),r);
   return F={
-    para:arr([X(-3.1,.045),X(-2.06,.045),X(-2.02,.55),Y(-2.12,2.12),Y(-2.62,1.78),Y(-2.93,1.63)],.09),
+    para:arr([X(-3.1,.045),X(-2.06,.045),X(-2.02,.55),Y(-2.12,2.235),Y(-2.62,1.88),Y(-2.93,1.66)],.09),
     queixo:arr([Y(-3.78,1.0),Y(-3.2,1.02),Y(-2.98,.86),[-3.2,.24],[-3.68,.25]],.1),
     portaC:q([[-2.5,.92],[-1.42,.92],[-1.42,2.28],[-1.92,2.28],[-2.5,1.86]],.12),janC:q([[-2.4,1.42],[-1.55,1.4],[-1.55,2.16],[-1.92,2.16],[-2.38,1.8]],.13),
     portaV:q([[-.98,.9],[.62,.9],[.62,2.3],[-.98,2.3]],.12),janV1:q([[-.84,1.36],[-.23,1.36],[-.23,2.12],[-.84,2.12]],.14),janV2:q([[-.13,1.36],[.48,1.36],[.48,2.12],[-.13,2.12]],.14),
     portaB:q([[2.24,1.5],[3.04,1.62],[3.04,2.3],[2.24,2.3]],.1),jan3:q([[.82,1.4],[1.42,1.44],[1.4,2.1],[.82,2.12]],.14)}}
+/* contorno afastado d metros para fora (o plano vale ~2,8 m por unidade de t) */
+export function folga(P,d){const n=P.length,k=2.8,O=[];let A=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0?1:-1;
+  for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[(i+1)%n],u=b[0]-a[0],v=(b[1]-a[1])*k,l=Math.hypot(u,v)||1;O.push([P[i][0]+s*v/l*d,Math.min(.9985,P[i][1]-s*u/l*d/k)])}
+  /* lados longos em passos curtos: as duas malhas vizinhas usam os mesmos pontos, sem fresta */
+  const Q=[];O.forEach((a,i)=>{const b=O[(i+1)%n],m=Math.ceil(Math.max(1,Math.abs(b[0]-a[0])/.12,Math.abs(b[1]-a[1])/.022));for(let j=0;j<m;j++){const u=j/m,e=.004*u*(1-u),X=b[0]-a[0],Y=b[1]-a[1];/* barriguinha mínima: o recortador joga fora ponto em linha reta */Q.push([a[0]+X*u+s*Y*k*e,a[1]+Y*u-s*X*e/k])}});return Q}
 /* recorta contorno com furos em triângulos e subdivide pela curvatura; devolve em S (acumulador p,n,u,c,i) */
 export function chapa(T,S,cont,furos,lado,o={}){
   const V=a=>a.map(p=>new T.Vector2(p[0],p[1]*2.6)),C=V(cont),H=(furos||[]).map(V);

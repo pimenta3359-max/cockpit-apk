@@ -1,5 +1,5 @@
 /* AW139 por fora: fuselagem com a pintura num só desenho, portas que correm, rotores, trem e luzes. Pintura própria, sem logotipos. */
-import{Obra,cor}from"../../mundo/wf/kit.js";import{chapa,marco,formas,pt,sec,ty}from"./casca.js";
+import{Obra,cor}from"../../mundo/wf/kit.js";import{chapa,marco,formas,folga,pt,sec,ty,tx}from"./casca.js";
 const S0=()=>({p:[],n:[],u:[],c:[],i:[]}),VB=.88;
 export function geo(T,S,semCor){const g=new T.BufferGeometry,F=(a,n)=>new T.BufferAttribute(new Float32Array(a),n);g.setAttribute("position",F(S.p,3));g.setAttribute("normal",F(S.n,3));if(semCor)g.setAttribute("uv",F(S.u,2));else g.setAttribute("color",F(S.c,3));g.setIndex(S.p.length>196600?new T.BufferAttribute(new Uint32Array(S.i),1):new T.BufferAttribute(new Uint16Array(S.i),1));g.computeBoundingSphere();return g}
 const uvZ=z=>(z+4.5)/13.2,uvC=(z,t)=>[uvZ(z),t*VB];
@@ -16,7 +16,7 @@ export function pintura(T,peq){const W=peq?1024:2048,H=W/2,k=document.createElem
   x.strokeStyle="rgba(30,38,48,.22)";x.lineWidth=Math.max(1,W/1400);for(const z of[-3.5,-1.3,.72,1.62,2.35,3.4,4.9,6.5,8]){x.beginPath();x.moveTo(X(z),Y(0));x.lineTo(X(z),Y(1));x.stroke()}
   for(const P of[f.portaC,f.portaV,f.portaB]){cam(P);x.strokeStyle="rgba(8,12,18,.75)";x.lineWidth=W/620;x.stroke()}
   x.strokeStyle="rgba(8,12,18,.55)";x.lineWidth=W/520;x.beginPath();x.moveTo(X(.62),Y(ty(0,2.3)));x.lineTo(X(2.05),Y(ty(0,2.3)));x.stroke();
-  for(const n of["para","queixo","janC","janV1","janV2","jan3"]){cam(f[n]);x.lineJoin="round";x.strokeStyle="#0b0e12";x.lineWidth=W/150;x.stroke();const P=f[n],a=Math.max(...P.map(p=>p[1])),b=Math.min(...P.map(p=>p[1])),v=x.createLinearGradient(0,Y(a),0,Y(b));v.addColorStop(0,"#5d7486");v.addColorStop(.34,"#2c3a47");v.addColorStop(.36,"#121a22");v.addColorStop(1,"#080b0f");x.fillStyle=v;x.fill()}
+  for(const n of["para","queixo","janC","janV1","janV2","jan3"]){cam(f[n]);x.lineJoin="round";x.strokeStyle="#0b0e12";x.lineWidth=W/210;x.stroke();const P=f[n],a=Math.max(...P.map(p=>p[1])),b=Math.min(...P.map(p=>p[1])),v=x.createLinearGradient(0,Y(a),0,Y(b));v.addColorStop(0,"#5d7486");v.addColorStop(.34,"#2c3a47");v.addColorStop(.36,"#121a22");v.addColorStop(1,"#080b0f");x.fillStyle=v;x.fill()}
   /* maçanetas, tomada de ar estática, bocal de combustível */
   x.fillStyle="#30373f";for(const[z,t,w]of[[-1.62,.44,.16],[.42,.455,.18],[2.6,ty(2.64,1.72),.15]])x.fillRect(X(z),Y(t),w/13.2*W,H*.016);x.fillStyle="#9aa1a8";x.beginPath();x.arc(X(1.75),Y(.52),W/210,0,7);x.fill();
   const c=["#eceef0","#23272c","#c9a86a","#0c0e11","#8b9299","#1a232c","#16233a","#b9bec4"];c.forEach((v,i)=>{x.fillStyle=v;x.fillRect(i*W/8,0,W/8+1,H*(1-VB)-2)});
@@ -35,10 +35,14 @@ function asa(S,a,b,e,uv,vert){const n=8,B=S.p.length/3,pf=[];for(let i=0;i<=n;i+
 export function externo(T,leve){const f=formas(),B=S0(),g=leve?.3:.21,P={},anel=[],N=leve?14:22;
   /* contorno inteiro de um lado, com os vãos das portas */
   const z0=-4.455,z1=8.55,cont=[];for(let i=0;i<=30;i++)cont.push([z0+(z1-z0)*i/30,0]);for(let i=1;i<10;i++)cont.push([z1,i/10]);for(let i=30;i>=0;i--)cont.push([z0+(z1-z0)*i/30,1]);for(let i=9;i>0;i--)cont.push([z0,i/10]);
-  for(const l of[1,-1]){chapa(T,B,cont,[f.portaC,f.portaV,f.portaB],l,{g,uv:uvC});marco(B,f.portaB,l,0,.07,[1,1,1],am("escuro"));marco(B,f.portaV,l,0,.09,[1,1,1],am("escuro"));marco(B,f.portaC,l,0,.07,[1,1,1],am("escuro"))}
+  /* vidros da frente em malha própria e fina: a moldura pintada sai lisa */
+  const VP=folga(f.para,.04),VQ=folga(f.queixo,.04);
+  for(const l of[1,-1]){chapa(T,B,cont,[f.portaC,f.portaV,f.portaB,VP,VQ],l,{g,uv:uvC});chapa(T,B,VP,[],l,{g:leve?.2:.13,uv:uvC});chapa(T,B,VQ,[],l,{g:.2,uv:uvC});marco(B,f.portaB,l,0,.07,[1,1,1],am("escuro"));marco(B,f.portaV,l,0,.09,[1,1,1],am("escuro"));marco(B,f.portaC,l,0,.07,[1,1,1],am("escuro"))}
   /* capota dos motores e da transmissão */
   const uvK=(p,th)=>[uvZ(p[2])*.0+.012+.04*Math.max(0,p[2]+1.6)/5,.87-.1*Math.max(0,Math.sin(th))*0];
-  const cp=[[-1.75,0,2.5,.12,.06,2.2],[-1.45,0,2.56,.46,.2,2.4],[-1,0,2.66,.66,.36,2.6],[-.4,0,2.72,.78,.5,2.8],[.5,0,2.72,.82,.56,3],[1.5,0,2.68,.78,.52,3],[2.3,0,2.62,.6,.4,2.7],[3,0,2.52,.36,.24,2.3],[3.7,0,2.45,.16,.1,2]];tubo(B,cp,N,am("branco"),0);
+  const cp=[[-1.75,0,2.5,.12,.06,2.2],[-1.45,0,2.56,.46,.2,2.4],[-1,0,2.66,.66,.36,2.6],[-.4,0,2.72,.78,.5,2.8],[.5,0,2.72,.82,.56,3],[1.5,0,2.68,.78,.52,3],[2.3,0,2.62,.6,.4,2.7],[3,0,2.52,.36,.24,2.3],[3.7,0,2.45,.16,.1,2]],b0=B.p.length;tubo(B,cp,N,am("branco"),0);
+  /* a capota assenta no teto: nada dela desce para dentro da cabine */
+  for(let i=b0;i<B.p.length;i+=3){const x=Math.abs(B.p[i]),z=B.p[i+2],y=pt(z,tx(z,x),1,.012)[1];if(B.p[i+1]<y)B.p[i+1]=y}
   /* faixa grafite no alto da capota (saída de calor) */
   tubo(B,[[.55,0,3.05,.3,.245,2.4],[1.5,0,3.0,.3,.225,2.4],[2.25,0,2.84,.2,.19,2.2]],10,am("grafite"),1);
   for(const l of[1,-1]){/* entradas de ar e escapamentos das turbinas */
@@ -52,8 +56,8 @@ export function externo(T,leve){const f=formas(),B=S0(),g=leve?.3:.21,P={},anel=
   tubo(B,[[8.3,.1,3.62,.05,.05,2],[8.5,.12,3.62,.12,.13,2],[8.95,.12,3.62,.12,.13,2],[9.15,.1,3.62,.05,.06,2]],10,am("marinho"),1);
   P.corpo=geo(T,B,1);P.nCorpo=B.i.length/3;
   /* portas: do motorista/copiloto giram na dobradiça da frente; as VIP correm para trás */
-  for(const[l,n]of[[1,"R"],[-1,"L"]]){const c=S0(),h=pt(-2.5,ty(-2.5,1.3),l);chapa(T,c,f.portaC,[],l,{g,uv:uvC,dx:h[0],dz:h[2]});chapa(T,c,f.portaC,[],l,{g:.5,uv:()=>am("escuro"),f:.045,dentro:1,dx:h[0],dz:h[2]});P["DOOR_COCKPIT_"+n]={g:geo(T,c,1),pos:[h[0],0,h[2]]};
-    const v=S0();chapa(T,v,f.portaV,[],l,{g,uv:uvC});chapa(T,v,f.portaV,[],l,{g:.5,uv:()=>am("escuro"),f:.05,dentro:1});P["DOOR_VIP_"+n]={g:geo(T,v,1),pos:[0,0,0]};
+  for(const[l,n]of[[1,"R"],[-1,"L"]]){const c=S0(),h=pt(-2.5,ty(-2.5,1.3),l);chapa(T,c,f.portaC,[],l,{g,uv:uvC,dx:h[0],dz:h[2]});chapa(T,c,f.portaC,[f.janC],l,{g:.2,uv:()=>am("cinza"),f:.03,dentro:1,dx:h[0],dz:h[2]});P["DOOR_COCKPIT_"+n]={g:geo(T,c,1),pos:[h[0],0,h[2]]};
+    const v=S0();chapa(T,v,f.portaV,[],l,{g,uv:uvC});chapa(T,v,f.portaV,[f.janV1,f.janV2],l,{g:.2,uv:()=>am("branco"),f:.03,dentro:1});for(const q of[f.janV1,f.janV2])marco(v,q,l,.028,.05,[1,1,1],am("aco"));P["DOOR_VIP_"+n]={g:geo(T,v,1),pos:[0,0,0]};
     /* bagageiro: porta presa em cima, sobe com amortecedor; o eixo acompanha o afinamento da fuselagem */
     const a=pt(2.24,ty(2.24,2.29),l),d=pt(3.04,ty(3.04,2.29),l),b=S0(),o={dx:a[0],dy:a[1],dz:a[2]},e=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2]);chapa(T,b,f.portaB,[],l,{g,uv:uvC,...o});chapa(T,b,f.portaB,[],l,{g:.4,uv:()=>am("cinza"),f:.05,dentro:1,...o});P["DOOR_BAG_"+n]={g:geo(T,b,1),pos:a,eixo:[(d[0]-a[0])/e,(d[1]-a[1])/e,(d[2]-a[2])/e]}}
   P.BAGAGEIRO=bagageiro(T,f)
@@ -70,7 +74,7 @@ export function externo(T,leve){const f=formas(),B=S0(),g=leve?.3:.21,P={},anel=
     o.tor("a",x,y,z,[[.001,0]],3,aco)};
   P.GEAR_NOSE=peca(o=>{o.cil("a",0,-.62,0,.045,.05,.62,10,aco);o.cil("a",0,-.3,0,.07,.075,.34,10,bra);o.cx3("a",0,-.72,0,.3,.06,.06,aco,{sem:""});roda(o,-.15,-.69,0,.2,.13);roda(o,.15,-.69,0,.2,.13)},[0,.89,-3.55]);
   for(const[l,n]of[[1,"R"],[-1,"L"]])P["GEAR_MAIN_"+n]=peca(o=>{o.cil("a",0,-.5,0,.055,.06,.5,10,aco);o.cil("a",0,-.22,0,.085,.09,.26,10,bra);o.cx3("a",l*.08,-.56,0,.2,.07,.07,aco,{sem:""});roda(o,l*.16,-.53,0,.3,.21)},[l*1.36,.83,.78]);
-  P.antenas=peca(o=>{o.cx3("a",0,.56,-2.6,.05,.24,.26,bra,{sem:""});o.cx3("a",0,1.4,3.4,.04,.24,.24,bra,{sem:""});o.em(0,0,0,()=>{o.cx3("a",0,2.58,-1.62,.14,.05,.3,esc)});for(const l of[1,-1]){o.cil("a",l*.62,.98,-3.95,.012,.012,.02,6,aco);o.tub("a",[[l*.6,1.3,-4.0],[l*.74,1.24,-4.1],[l*.74,1.24,-4.42]],.017,6,aco);/* limpador do para-brisa */o.tub("a",[[l*.3,1.8,-3.09],[l*.42,1.99,-2.83],[l*.62,2.13,-2.6]],.014,5,pre);/* estribo */o.cx3("a",l*1.06,.8,-1.95,.34,.03,.42,esc,{sem:""})}},[0,0,0]);
+  P.antenas=peca(o=>{o.cx3("a",0,.56,-2.6,.05,.24,.26,bra,{sem:""});o.cx3("a",0,1.4,3.4,.04,.24,.24,bra,{sem:""});o.em(0,0,0,()=>{o.cx3("a",0,2.58,-1.62,.14,.05,.3,esc)});for(const l of[1,-1]){o.cil("a",l*.62,.98,-3.95,.012,.012,.02,6,aco);{const p=pt(-3.72,ty(-3.72,1.27),l,.03);o.tub("a",[p,[p[0]+l*.1,p[1]-.02,p[2]-.03],[p[0]+l*.1,p[1]-.02,p[2]-.3]],.013,6,aco)}/* limpador do para-brisa */o.tub("a",[[-3.12,.28],[-2.98,.36],[-2.8,.44],[-2.62,.5],[-2.48,.54]].map(([z,x])=>pt(z,tx(z,x),l,-.014)),.011,5,pre);/* estribo */o.cx3("a",l*1.06,.8,-1.95,.34,.03,.42,esc,{sem:""})}},[0,0,0]);
   return P}
 /* bagageiro atrás da cabine: forro, piso com trilhos, rede, malas e luz; só aparece com uma porta aberta */
 function bagageiro(T,f){const o=new Obra,S=o.k("a"),fo=cor(0xb9b5aa),pi=cor(0x4a4e53),za=2.06,zb=3.26,y0=1.47;

@@ -81,12 +81,16 @@ export function telas(T){const S={p:[],n:[],u:[],c:[],i:[]},P={},add=(nome,r,A,B
   /* tablet VIP: pousado inclinado na credência, virado para a frente (quem senta atrás olha para baixo e para a frente) */
   {const c=[0,1.5,.98],w=.27,h=.17,a=.95;const f=(u,v)=>[c[0]+u*w,c[1]+v*h*Math.sin(a)*1,c[2]-v*h*Math.cos(a)];add("SCREEN_VIP_TABLET","tab",f(-.5,-.5),f(.5,-.5),f(.5,.5),f(-.5,.5))}
   return{g:geo(T,S),P}}
-export function interno(T,leve){const f=formas(),O={},g=leve?.34:.24,G1=C(0x4a4f55),PR=C(0x26292d),BR=[1,1,1];
+/* visto de fora, pela porta aberta: sai o que encosta na chapa externa (aparecia furando a pintura do nariz) e o que ficava suspenso no vão das portas */
+function porFora(S,vip){const D=[],n=S.p.length/3;for(let i=0;i<n;i++){const s=sec(S.p[i*3+2]),y=S.p[i*3+1]-s[3],u=Math.abs(S.p[i*3])/s[0],q=Math.abs(y)/(y>0?s[2]-s[3]:s[3]-s[1]);D.push((1-Math.pow(Math.pow(u,s[4])+Math.pow(q,s[4]),1/s[4]))*Math.min(s[0],y>0?s[2]-s[3]:s[3]-s[1]))}
+  const O=[],I=S.i,L=S.casca||[];for(let i=0;i<I.length;i+=3){const cas=L.some(q=>i>=q[0]&&i<q[1]);const a=I[i],b=I[i+1],c=I[i+2],d=Math.min(D[a],D[b],D[c]),z=(S.p[a*3+2]+S.p[b*3+2]+S.p[c*3+2])/3,y=(S.p[a*3+1]+S.p[b*3+1]+S.p[c*3+1])/3,m=(D[a]+D[b]+D[c])/3;
+    if(d<(z<-2.2?.03:.012))continue;if(!cas&&y>.93&&y<2.29&&m<.17&&(vip?z>-.97&&z<.61:z>-2.49&&z<-1.43&&m<.11))continue;O.push(a,b,c)}S.i=O}
+export function interno(T,leve,ext){const f=formas(),O={},g=leve?.34:.24,G1=C(0x4a4f55),PR=C(0x26292d),BR=[1,1,1];
   /* ---- cabine de comando ---- */
   const o=new Peca,S=o.k("a"),um=()=>[1,1,1],rg=n=>(z,t)=>uvR(REG[n],Math.abs((z*1.3)%2)>1?2-Math.abs((z*1.3)%2):Math.abs((z*1.3)%2),Math.min(1,t));
   const cz=[];/* contorno da casca interna: do painel ao anteparo */const zA=-3.62,zB=-1.16,tp=ty(-1.5,PISO);
   const cont=(a,b,n)=>{const P=[];for(let i=0;i<=n;i++)P.push([a+(b-a)*i/n,0]);for(let i=1;i<9;i++)P.push([b,i/9]);for(let i=n;i>=0;i--)P.push([a+(b-a)*i/n,1]);for(let i=8;i>0;i--)P.push([a,i/9]);return P};
-  for(const l of[1,-1]){chapa(T,S,cont(zA,zB,12),[f.para,f.janC,f.queixo],l,{g,f:.045,dentro:1,uv:rg("plastico"),cor:(p,z,t)=>t>.72&&z>-2.05?C(0xb9b6ae):z<-2.05&&t>.6?C(0x6a6e73):C(0x8b8f94)});for(const n of["para","janC","queixo"])marco(S,f[n],l,-.004,.047,C(0x3a3e43),uvR(REG.plastico,.5,.5))}
+  S.casca=[];for(const l of[1,-1]){const i0=S.i.length;chapa(T,S,cont(zA,zB,12),[f.para,ext?f.portaC:f.janC,f.queixo],l,{g,f:.045,dentro:1,uv:rg("plastico"),cor:(p,z,t)=>t>.72&&z>-2.05?C(0xb9b6ae):z<-2.05&&t>.6?C(0x6a6e73):C(0x8b8f94)});S.casca.push([i0,S.i.length]);for(const n of ext?["para","queixo"]:["para","janC","queixo"])marco(S,f[n],l,-.004,.047,C(0x3a3e43),uvR(REG.plastico,.5,.5))}
   /* montante central e quadro das portas */
   o.usa("plastico");const mC=[];for(const z of[-3.12,-2.9,-2.6,-2.3,-2.04]){const p=pt(z,1,1,.05);mC.push([0,p[1],p[2]])}o.tub("a",mC,.032,6,C(0x5b6066));
   for(const l of[1,-1]){const Q=[];for(const t of[.36,.5,.6,.68,.76,.84])Q.push(pt(-1.36,t,l,.075));o.tub("a",Q,.03,6,C(0x5b6066));}
@@ -122,9 +126,9 @@ export function interno(T,leve){const f=formas(),O={},g=leve?.34:.24,G1=C(0x4a4f
   /* ---- cabine VIP ---- */
   const v=new Peca,Sv=v.k("a"),z0=-1.14,z1=1.74;
   const creme=C(0xf3ede1),areia=C(0xd9cdb9);
-  for(const l of[1,-1]){chapa(T,Sv,cont(z0,z1,14),[f.janV1,f.janV2,f.jan3],l,{g,f:.055,dentro:1,uv:(z,t)=>uvR(REG.lateral,Math.min(1,Math.max(0,(z+1.2)/3)),t),cor:(p,z,t)=>p[1]<1.27?areia:creme});for(const n of["janV1","janV2","jan3"])marco(Sv,f[n],l,-.004,.057,C(0xf7f3ea),uvR(REG.liso,.5,.5));
+  Sv.casca=[];for(const l of[1,-1]){const i0=Sv.i.length;chapa(T,Sv,cont(z0,z1,14),ext?[f.portaV,f.jan3]:[f.janV1,f.janV2,f.jan3],l,{g,f:.055,dentro:1,uv:(z,t)=>uvR(REG.lateral,Math.min(1,Math.max(0,(z+1.2)/3)),t),cor:(p,z,t)=>p[1]<1.27?areia:creme});Sv.casca.push([i0,Sv.i.length]);for(const n of ext?["jan3"]:["janV1","janV2","jan3"])marco(Sv,f[n],l,-.004,.057,C(0xf7f3ea),uvR(REG.liso,.5,.5));
     /* moldura cromada, peitoril em raiz de nogueira e porta-copos */
-    for(const n of["janV1","janV2","jan3"])marco(Sv,f[n],l,.05,.068,C(0xcfc4ae),uvR(REG.metal,.5,.5));
+    for(const n of ext?["jan3"]:["janV1","janV2","jan3"])marco(Sv,f[n],l,.05,.068,C(0xcfc4ae),uvR(REG.metal,.5,.5));
     v.usa("raiz",.9);const fz=(y0,y1,d0,d1,c)=>{const N=9;for(let i=0;i<N;i++){const a=z0+(z1-z0)*i/N,b=z0+(z1-z0)*(i+1)/N,P=(z,y,d)=>{const p=pt(z,ty(z,y),l,.055);return[p[0]-l*d,y,z]},A=P(l>0?b:a,y0,d0),B=P(l>0?a:b,y0,d0),Cq=P(l>0?a:b,y1,d1),D=P(l>0?b:a,y1,d1);l>0?v.q("a",B,A,D,Cq,c,.5,1):v.q("a",B,A,D,Cq,c,.5,1)}};fz(1.19,1.27,.035,.045,BR);v.usa("metal");fz(1.27,1.276,.045,.045,C(0xe9dcbf));v.usa("raiz",.9);fz(1.277,1.278,.046,.0,BR);
     /* fita de LED no encontro com o teto */
     v.usa("liso");for(let i=0;i<8;i++){const a=z0+(z1-z0)*i/8,b=z0+(z1-z0)*(i+1)/8,x=.62;const y=q=>pt(q,tx(q,x),1,.075)[1];l>0?v.q("a",[x-.02,y(a),a],[x+.02,y(a)-.012,a],[x+.02,y(b)-.012,b],[x-.02,y(b),b],[9,8.4,7.2],1,1):v.q("a",[-x-.02,y(a)-.012,a],[-x+.02,y(a),a],[-x+.02,y(b),b],[-x-.02,y(b)-.012,b],[9,8.4,7.2],1,1)}}
@@ -145,7 +149,8 @@ export function interno(T,leve){const f=formas(),O={},g=leve?.34:.24,G1=C(0x4a4f
   O.vip=v;
   assa(o.s.a,{am:.36});
   /* nariz visto por cima, através do para-brisa */
-  {const P=[];for(let i=0;i<=8;i++)P.push([-4.4+1.42*i/8,.52]);for(let i=8;i>=0;i--)P.push([-4.4+1.42*i/8,1]);for(const l of[1,-1])chapa(T,o.s.a,P,[],l,{g:.2,f:.004,uv:()=>uvR(REG.liso,.5,.5),cor:(p,z,t,n)=>{const k=Math.pow(.34+.56*Math.max(0,n[1]),2.2);return[k,k*1.005,k*1.02]}})}assa(O.paineis.s.a,{am:.52});assa(v.s.a,{am:.42});
+  if(!ext){const P=[];for(let i=0;i<=8;i++)P.push([-4.4+1.42*i/8,.52]);for(let i=8;i>=0;i--)P.push([-4.4+1.42*i/8,1]);for(const l of[1,-1])chapa(T,o.s.a,P,[],l,{g:.2,f:.004,uv:()=>uvR(REG.liso,.5,.5),cor:(p,z,t,n)=>{const k=Math.pow(.34+.56*Math.max(0,n[1]),2.2);return[k,k*1.005,k*1.02]}})}assa(O.paineis.s.a,{am:.52});assa(v.s.a,{am:.42});
+  if(ext){porFora(o.s.a,0);porFora(v.s.a,1)}
   return{cok:geo(T,o.s.a),paineis:geo(T,O.paineis.s.a),vip:geo(T,v.s.a),assentos:v.as}}
 /* vidros: levemente tingidos, com reflexo fraco */
 export function vidros(T,vip){const f=formas(),S={p:[],n:[],u:[],c:[],i:[]};for(const l of[1,-1])for(const n of vip?["janV1","janV2","jan3"]:["para","janC"])chapa(T,S,f[n],[],l,{g:.5,f:.012,dentro:1,cor:(p,z,t)=>{const k=.0016+.007*Math.pow(Math.max(0,Math.sin(t*9+z*2.2)),6);return[k,k*1.08,k*1.16]}});const g=geo(T,S);return g}
