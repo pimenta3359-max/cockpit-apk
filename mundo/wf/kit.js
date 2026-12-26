@@ -110,11 +110,13 @@ export function materiais(C,X){const T=C.T,b=(m,o)=>new T.MeshBasicMaterial(Obje
   return{mad:b(X.mad),tec:b(X.tec),pel:b(X.pel),gel:b(X.gel),nev:b(X.nev),liso:b(X.liso),luz:b(X.liso),vid:b(X.liso,{transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}),bri:b(X.liso,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})}}
 
 /* ---------- funcionários: uniforme de inverno igual para todos, um desenho por pessoa ---------- */
-const VS="attribute float aJ;attribute vec3 color;uniform mat4 uB[12];uniform vec3 uA,uS,uD;varying vec3 vC;void main(){mat4 m=uB[int(aJ+.5)];vec4 p=m*vec4(position,1.);vec3 n=normalize(mat3(m)*normal);vC=color*(uA*(.78+.22*n.y)+uS*(max(0.,dot(n,uD))*.8+.2));gl_Position=projectionMatrix*modelViewMatrix*p;}",
+const VS="attribute float aJ;attribute vec3 color;uniform mat4 uB[14];uniform vec3 uA,uS,uD;varying vec3 vC;void main(){mat4 m=uB[int(aJ+.5)];vec4 p=m*vec4(position,1.);vec3 n=normalize(mat3(m)*normal);vC=color*(uA*(.78+.22*n.y)+uS*(max(0.,dot(n,uD))*.8+.2));gl_Position=projectionMatrix*modelViewMatrix*p;}",
 FS="varying vec3 vC;void main(){gl_FragColor=vec4(min(vC,vec3(1.)),1.);}",
-VR="attribute float aJ;uniform mat4 uB[12];uniform vec3 uA,uS,uD;varying vec3 vC;varying vec2 vU;void main(){mat4 m=uB[int(aJ+.5)];vec4 p=m*vec4(position,1.);vec3 n=normalize(mat3(m)*normal);vU=uv;vC=uA*(.78+.22*n.y)+uS*(max(0.,dot(n,uD))*.8+.2);gl_Position=projectionMatrix*modelViewMatrix*p;}",
+VR="attribute float aJ;uniform mat4 uB[14];uniform vec3 uA,uS,uD;varying vec3 vC;varying vec2 vU;void main(){mat4 m=uB[int(aJ+.5)];vec4 p=m*vec4(position,1.);vec3 n=normalize(mat3(m)*normal);vU=uv;vC=uA*(.78+.22*n.y)+uS*(max(0.,dot(n,uD))*.8+.2);gl_Position=projectionMatrix*modelViewMatrix*p;}",
 FR="uniform sampler2D uT;varying vec3 vC;varying vec2 vU;void main(){vec4 t=texture2D(uT,vU);gl_FragColor=vec4(min(t.rgb*vC,vec3(1.)),1.);}";
 export const UNI={azul:0x1f3350,laranja:0xd8702a,calca:0x25282e,bota:0x2e2822,luva:0x33373d,avental:0x3a2b20,pelo:0xb9a68c};
+/* letra da fala → quem mexe a boca */
+const LETRA={rec:"R",gar:"L",bar:"B",gui:"GC",mot:"M",cin:"A"};
 /* papel: rec (recepção), gar (garçom), bar (bartender), gui (guia), mot (motorista), cin (cinema) */
 export function pessoa(C,s,luz){
   const T=C.T,g=s.papel==="gar"||s.papel==="bar"||s.papel==="cin"||s.papel==="rec",u={shirt:UNI.azul,pants:UNI.calca,vest:UNI.azul,long:1,boots:UNI.bota,scarf:UNI.laranja,badge:1};if(!g)u.gloves=UNI.luva;if(s.papel!=="gui")u.cap=UNI.laranja;if(s.papel==="gar"||s.papel==="bar")u.apron=UNI.avental;
@@ -141,7 +143,13 @@ export function pessoa(C,s,luz){
     m4.copy(j.matrixWorld).invert().multiply(q.matrixWorld);n3.getNormalMatrix(m4);const G=q.geometry,P=G.attributes.position,N=G.attributes.normal,U=G.attributes.uv,K=G.attributes.color,d=tx?R:B,b=d.p.length/3,id=Pm.get(j),c=cr?null:M.color;if(tx)face=M.map;
     for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i).applyMatrix4(m4);d.p.push(p.x,p.y,p.z);p.fromBufferAttribute(N,i).applyMatrix3(n3).normalize();d.n.push(p.x,p.y,p.z);d.j.push(id);if(tx)d.u.push(U.getX(i),U.getY(i));else if(cr)d.c.push(K.getX(i),K.getY(i),K.getZ(i));else d.c.push(c.r,c.g,c.b)}
     if(G.index)for(let i=0;i<G.index.count;i++)d.i.push(b+G.index.getX(i));else for(let i=0;i<P.count;i++)d.i.push(b+i);if(cr)G.dispose()});
-  const uB=new Float32Array(192),U=()=>({uB:{value:uB},uA:{value:new T.Vector3(...luz.a)},uS:{value:new T.Vector3(...luz.s)},uD:{value:new T.Vector3(...luz.d).normalize()}}),geo=(d,x)=>{const G=new T.BufferGeometry;G.setAttribute("position",new T.Float32BufferAttribute(d.p,3));G.setAttribute("normal",new T.Float32BufferAttribute(d.n,3));G.setAttribute("aJ",new T.Float32BufferAttribute(d.j,1));if(x)G.setAttribute("uv",new T.Float32BufferAttribute(d.u,2));else G.setAttribute("color",new T.Float32BufferAttribute(d.c,3));G.setIndex(d.p.length/3>65535?new T.Uint32BufferAttribute(d.i,1):new T.Uint16BufferAttribute(d.i,1));return G},
+    /* rosto vivo: pálpebras (junta 12) e boca (junta 13) são remendos do próprio corpo, colados na superfície do rosto. Mesmo desenho, mesmo sombreador */
+  const RO={y:[0,0],s:0};if(face){const pele=[.8,.62,.5];a.traverse(q=>{if(q.isMesh&&q.material&&q.material.map===face&&q.parent){const v2=q.parent.children[q.parent.children.indexOf(q)+1];if(v2&&v2.material&&v2.material.color&&!v2.material.map){const c=v2.material.color;pele[0]=c.r;pele[1]=c.g;pele[2]=c.b}}});
+    const acha=(x,y)=>{const u=x/512,w=1-y/256;for(let i=0;i<R.i.length;i+=3){const A=R.i[i],b=R.i[i+1],c=R.i[i+2];if(R.j[A]!==3)continue;const x0=R.u[A*2],y0=R.u[A*2+1],x1=R.u[b*2]-x0,y1=R.u[b*2+1]-y0,x2=R.u[c*2]-x0,y2=R.u[c*2+1]-y0,D=x1*y2-x2*y1;if(Math.abs(D)<1e-9)continue;const k=((u-x0)*y2-x2*(w-y0))/D,l=(x1*(w-y0)-(u-x0)*y1)/D;if(k<-1e-4||l<-1e-4||k+l>1.0001)continue;const m=1-k-l,o=[0,0,0,0,0,0];for(let d=0;d<3;d++){o[d]=R.p[A*3+d]*m+R.p[b*3+d]*k+R.p[c*3+d]*l;o[3+d]=R.n[A*3+d]*m+R.n[b*3+d]*k+R.n[c*3+d]*l}return o}return null},
+    remendo=(cx,cy,rx,ry,j,cores,alto)=>{const L=cores.length-1,K=8,P=[];for(let v=0;v<=L;v++){const f=v/L*2-1,e=Math.sqrt(Math.max(.02,1-f*f));for(let u=0;u<=K;u++){const q=acha(cx+(u/K*2-1)*rx*e,cy+f*ry);if(!q)return false;P.push(q)}}const b=B.p.length/3;P.forEach((q,i)=>{B.p.push(q[0]+q[3]*alto,q[1]+q[4]*alto,q[2]+q[5]*alto);B.n.push(q[3],q[4],q[5]);B.c.push(...cores[i/(K+1)|0]);B.j.push(j)});for(let v=0;v<L;v++)for(let u=0;u<K;u++){const i=b+v*(K+1)+u,k=i+K+1;B.i.push(i,k,i+1,i+1,k,k+1,i,i+1,k,i+1,k+1,k)}RO.y[j-12]=j===12?B.p[b*3+1]:(B.p[b*3+1]+B.p[(b+L*(K+1))*3+1])/2;return true},
+    pa=pele.map(q=>q*.94),ci=[.17,.1,.07],bo=[.2,.05,.06],de=[.9,.88,.84];
+    RO.s=remendo(354,128,14,7.4,12,[pa,pa,pa,pa,ci],.0012)&&remendo(414,128,14,7.4,12,[pa,pa,pa,pa,ci],.0012)&&remendo(384,169,11.5,6.5,13,[bo,de,bo,bo,bo],.0014)?1:0}
+  const uB=new Float32Array(224),U=()=>({uB:{value:uB},uA:{value:new T.Vector3(...luz.a)},uS:{value:new T.Vector3(...luz.s)},uD:{value:new T.Vector3(...luz.d).normalize()}}),geo=(d,x)=>{const G=new T.BufferGeometry;G.setAttribute("position",new T.Float32BufferAttribute(d.p,3));G.setAttribute("normal",new T.Float32BufferAttribute(d.n,3));G.setAttribute("aJ",new T.Float32BufferAttribute(d.j,1));if(x)G.setAttribute("uv",new T.Float32BufferAttribute(d.u,2));else G.setAttribute("color",new T.Float32BufferAttribute(d.c,3));G.setIndex(d.p.length/3>65535?new T.Uint32BufferAttribute(d.i,1):new T.Uint16BufferAttribute(d.i,1));return G},
   corpo=new T.Mesh(geo(B),new T.ShaderMaterial({uniforms:U(),vertexShader:VS,fragmentShader:FS})),grp=new T.Group;corpo.frustumCulled=false;grp.add(corpo);if(R.i.length){const q=U();q.uT={value:face};const r=new T.Mesh(geo(R,1),new T.ShaderMaterial({uniforms:q,vertexShader:VR,fragmentShader:FR}));r.frustumCulled=false;grp.add(r)}grp.name="func_"+s.papel;
   a.position.set(s.at[0],s.y||0,s.at[1]);a.rotation.y=s.ry||0;const E={s,a,mode:s.mode||"stand",ph0:(s.at[0]*7.3+s.at[1]*3.1)%10,ph:0,i:1,dir:1,wait:0,ry:s.ry||0,g:grp,tri:(B.i.length+R.i.length)/3};
   /* E.leva = {pts:[[x,z]…], i, v, longe, fim()}: vai na frente pelo caminho, espera quem ficou para trás e chama com o braço */
@@ -156,7 +164,12 @@ export function pessoa(C,s,luz){
       if(d<3.6&&!E.oi)E.oi=t;if(d>9)E.oi=0;const h=E.oi?t-E.oi:9;if(h<2.3){const w=Math.min(1,h*4,(2.3-h)*4);k[1].p.rotation.x=.2+w*2.2;k[1].p.rotation.z=.15*w;k[1].e.rotation.x=.3+w*.55;k[1].e.rotation.z=Math.sin(h*9)*.35*w}else k[1].e.rotation.z=0;
       if(s.x==="ficha"){k[0].p.rotation.set(.55,0,.12);k[0].e.rotation.x=1.05}}
     E.grava()};
-  E.grava=()=>{a.updateMatrixWorld(true);for(let i=0;i<12;i++)J[i].matrixWorld.toArray(uB,i*16)};E.luz=(A,S)=>{grp.traverse(q=>{if(q.isMesh){q.material.uniforms.uA.value.set(...A);q.material.uniforms.uS.value.set(...S)}})};
+  E.pal=0;E.boca=0;E.prox=0;E.pul=0;
+  /* escala só a altura do remendo j em volta da linha y0, presa à cabeça */
+  const cola=(j,y0,k)=>{const o=j*16;for(let i=0;i<16;i++)uB[o+i]=uB[48+i];const f=y0*(1-k);uB[o+12]+=uB[52]*f;uB[o+13]+=uB[53]*f;uB[o+14]+=uB[54]*f;uB[o+4]*=k;uB[o+5]*=k;uB[o+6]*=k};
+  E.grava=()=>{if(E.extra)E.extra();a.updateMatrixWorld(true);for(let i=0;i<12;i++)J[i].matrixWorld.toArray(uB,i*16);
+    const n=performance.now();if(!E.prox)E.prox=n+500+Math.random()*4500;if(n>E.prox){E.pul=n;E.prox=n+2500+Math.random()*3500}const w=(n-E.pul)/140;E.pal=w<1?Math.sin(w*Math.PI):0;
+    const f=C.fala?C.fala():"",fa=f&&LETRA[s.papel]&&LETRA[s.papel].indexOf(f[0])>=0,am=fa?Math.abs(Math.sin(n*.0093)*.65+Math.sin(n*.0171+1.3)*.35)*(.55+.45*Math.sin(n*.0023)):0;E.falando=!!fa;E.boca+=(am-E.boca)*.45;cola(12,RO.y[0],RO.s?Math.max(.001,E.pal):.001);cola(13,RO.y[1],RO.s&&E.boca>.04?E.boca:.001)};E.luz=(A,S)=>{grp.traverse(q=>{if(q.isMesh){q.material.uniforms.uA.value.set(...A);q.material.uniforms.uS.value.set(...S)}})};
   E.fim=()=>{grp.traverse(q=>{if(q.isMesh){q.geometry.dispose();q.material.dispose()}})};
   return E}
 

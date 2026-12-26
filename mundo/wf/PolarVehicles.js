@@ -236,6 +236,7 @@ export async function cria(C,P){
   L.segura=(a,F,vol,mar,ac)=>{const v=a.userData.av;if(!v||!v.tor)return;const w=F.whl;if(!w)return;v.tor.rotation.x=-.02-Math.max(-.08,Math.min(.08,(ac||0)*.012));v.tor.rotation.z=Math.max(-.10,Math.min(.10,vol*.05));mi.identity();for(let q=v.tor;q&&q!==a;q=q.parent){q.updateMatrix();mi.premultiply(q.matrix)}mt2.compose(a.position,a.quaternion,UM);if(a.matrixAutoUpdate===false)mt2.makeTranslation(w[0],a.userData.sy||.30,a.userData.sz||-.10);mi.premultiply(mt2);mi.copy(mi).invert();
     const co=Math.cos(-.42),si=Math.sin(-.42);v.arms.forEach(b=>{const l=Math.sign(b.p.position.x)||1,t=(l>0?.55:PI-.55)-vol,X=Math.cos(t)*w[3],Y=Math.sin(t)*w[3];bp.set(w[0]+X,w[1]+Y*co,w[2]+Y*si+.02);if(l>0&&mar>0&&!F.aberto){const k=mar*mar*(3-2*mar);bp.x+=(-.03-bp.x)*k;bp.y+=(1.43+.10*Math.sin(k*PI)-bp.y)*k;bp.z+=(-.64-bp.z)*k}braco(b,bp,mi)})};
   const senta=(e,m,x,y,z)=>{const a=e.a,v=a.userData.av;a.matrixAutoUpdate=false;m4.makeTranslation(x,y-.9,z);a.matrix.multiplyMatrices(m,m4);for(const l of v.legs){l.p.rotation.set(1.22,0,l===v.legs[0]?.05:-.05);l.k.rotation.x=-.42}return v};
+  L.npc={mo,gu};
   mo.a.userData.sy=.30;mo.a.userData.sz=-.10;
   /* D: {st, vol, mar, ac, v, t, olha (rad), fala} */
   L.motorista=(m,D)=>{mo.g.visible=!!m;if(!m)return;const v=senta(mo,m,-.42,1.20,-.10),t=D.t,f=D.fala?Math.sin(t*7)*.03+Math.sin(t*3.1)*.04:0;L.segura(mo.a,FICHA.ar4,D.vol,D.mar,D.ac);

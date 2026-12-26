@@ -1,0 +1,5 @@
+/* gelo escavado: a mesma textura na caverna, na parede e no bar */
+import{sorte}from"./kit.js";
+export function escamas(X){return X.nova(512,512,(c,w,h)=>{const R=sorte(17);c.fillStyle="#cfe2ea";c.fillRect(0,0,w,h);const P=[];for(let j=0;j<11;j++)for(let i=0;i<11;i++)P.push([(i+.5+(j&1)*.5+(R()-.5)*.5)/11*w,(j+.5+(R()-.5)*.5)/11*h,24+R()*16]);
+  for(const[x,y,r]of P)for(const dx of[0,w,-w])for(const dy of[0,h,-h]){const X2=x+dx,Y=y+dy;if(X2<-60||X2>w+60||Y<-60||Y>h+60)continue;const g=c.createRadialGradient(X2-r*.25,Y-r*.3,r*.1,X2,Y,r*1.15);g.addColorStop(0,"rgba(255,255,255,.62)");g.addColorStop(.5,"rgba(196,226,240,.25)");g.addColorStop(.86,"rgba(70,130,165,.42)");g.addColorStop(1,"rgba(60,120,150,0)");c.fillStyle=g;c.beginPath();c.ellipse(X2,Y,r*1.2,r*1.1,0,0,7);c.fill()}
+  for(let i=0;i<260;i++){c.fillStyle=`rgba(255,255,255,${.15+R()*.5})`;c.beginPath();c.arc(R()*w,R()*h,.6+R()*2,0,7);c.fill()}for(let i=0;i<14;i++){let x=R()*w,y=R()*h,a=R()*6.3;c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=.8+R();c.beginPath();c.moveTo(x,y);for(let k=0;k<6;k++){a+=(R()-.5);x+=Math.cos(a)*26;y+=Math.sin(a)*26;c.lineTo(x,y)}c.stroke()}})}

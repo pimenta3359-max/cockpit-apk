@@ -1,6 +1,7 @@
 /* Exterior Polar do Wolf's Fang: carregado quando alguém desce do avião. Decks, luminárias, bandeiras,
    ondas de gelo azul, neve soprada em GPU, morro da caverna e a equipe que recebe os jogadores. */
 import{Obra,malhas,texturas,materiais,pessoa,solta,cor,mist,sorte}from"./kit.js";
+import{fachada}from"./icebar/IceBarPropsAndArt.js";
 const ME=[.50,.33,.21],MA=[.80,.60,.41],FE=[.17,.17,.18],LA=[.88,.45,.16],NE=[.97,.985,1],Q=Math.PI/2;
 /* sol baixo do verão antártico, vindo do norte-nordeste; sombra azulada */
 export const SOL=(()=>{const v=[.42,.52,-.74],l=Math.hypot(...v);return v.map(t=>t/l)})();
@@ -25,7 +26,7 @@ export async function cria(C,P){
         o.em(0,z+.1,0,()=>{o.cx3("mad",0,2.42,0,1.9,.62,.05,ME);o.q("pla",[-.88,2.46,.03],[.88,2.46,.03],[.88,3,.03],[-.88,3,.03],[1,1,1],2,1,{uv:uvN(N)})});
         /* lenha e pás ao lado */if(c.id!=="cin")for(let i=0;i<12;i++)o.em(-W/2+1+(i%4)*.21,z+.3,0,()=>o.tub("mad",[[0,.12+(i>>2)*.2,-.22],[0,.12+(i>>2)*.2,.3]],.095,7,i&1?MA:mist(MA,ME,.4)));
         o.em(W/2-.7,z+.12,.05,()=>{o.tub("mad",[[0,.1,0],[0,1.35,-.08]],.018,6,MA);o.cx3("liso",0,.02,.03,.24,.32,.03,[.6,.62,.65])})}
-      else{for(const s of[-1,1]){lampiao(o,s*1.45,1.25,z+.62);o.tor("gel",s*1.45,0,z+.62,[[.24,0],[.19,.1],[.17,1.1],[.24,1.25]],8,[.72,.93,1])}o.cx3("mad",2.4,.2,z+.8,1.5,.95,.06,ME,{sem:""});for(const X2 of[1.75,3.05])o.cx3("mad",X2,0,z+.8,.09,1.3,.09,ME);o.q("pla",[1.7,.36,z+.835],[3.1,.36,z+.835],[3.1,1.0,z+.835],[1.7,1.0,z+.835],[1,1,1],2,1,{uv:uvN(N)});for(let i=0;i<5;i++){const t=.55+i*.33;for(const s of[-1,1])o.alm("gel",s*Math.sin(t)*7.05,0,Math.cos(t)*7.05,.7,.5+R()*.4,.6,.1,[.7,.92,1],{a:s*t})}}
+      else{for(const s of[-1,1]){lampiao(o,s*1.45,1.25,z+.62);o.tor("gel",s*1.45,0,z+.62,[[.24,0],[.19,.1],[.17,1.1],[.24,1.25]],8,[.72,.93,1])}fachada(o,z);o.cx3("mad",-2.4,.2,z+.8,1.5,.95,.06,ME,{sem:""});for(const X2 of[-1.75,-3.05])o.cx3("mad",X2,0,z+.8,.09,1.3,.09,ME);o.q("pla",[-3.1,.36,z+.835],[-1.7,.36,z+.835],[-1.7,1.0,z+.835],[-3.1,1.0,z+.835],[1,1,1],2,1,{uv:uvN(N)});for(let i=0;i<5;i++){const t=.55+i*.33;for(const s of[-1,1])o.alm("gel",s*Math.sin(t)*7.05,0,Math.cos(t)*7.05,.7,.5+R()*.4,.6,.1,[.7,.92,1],{a:s*t})}}
       /* neve acumulada em volta da base */const SN=o.k("nev"),n0=SN.p.length,i0=SN.i.length,rr=c.id==="bar"?0:1,k=26,L=[];for(let i=0;i<k;i++){const t=(i+.5)/k*2*Math.PI,cs=Math.cos(t),sn=Math.sin(t),q=rr?1/Math.max(Math.abs(cs)/(W/2),Math.abs(sn)/(D/2)):6.75,x=cs*q,Z=sn*q;if(Z>z-.7&&Math.abs(x)<2.1)continue;L.push([x,Z])}for(const[x,Z]of L){const h=.22+R()*.4;o.tor("nev",x,-.05,Z,[[1.15+R()*.5,0],[.75,h*.6],[.35,h*.95],[.001,h]],8,NE,{e:1.5,sx:1.1,sz:.95})}
       /* a neve encosta na parede, não entra na sala */if(rr){const C=Math.cos(c.a),s=Math.sin(c.a),p=SN.p;for(let i=n0;i<p.length;i+=3){const d=p[i]-c.x,e=p[i+2]-c.z;let u=d*C-e*s,v=d*s+e*C;const a=W/2-Math.abs(u),b=D/2-Math.abs(v);if(a>-.04&&b>-.04){if(a<b)u=Math.sign(u)*(W/2+.06);else v=Math.sign(v)*(D/2+.06);p[i]=c.x+u*C+v*s;p[i+2]=c.z-u*s+v*C}}const I=SN.i,k=I.splice(i0);for(let i=0;i<k.length;i+=3){let d=-c.x,e=-c.z;for(let j=0;j<3;j++){d+=p[k[i+j]*3]/3;e+=p[k[i+j]*3+2]/3}if(Math.abs(d*C-e*s)<W/2+.03&&Math.abs(d*s+e*C)<D/2+.03)continue;I.push(k[i],k[i+1],k[i+2])}}})}
   /* bandeiras: do pátio à rua do acampamento, à ponte e à caverna */

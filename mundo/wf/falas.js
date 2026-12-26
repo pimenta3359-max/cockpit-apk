@@ -1,5 +1,5 @@
 /* Falas dos funcionários do Wolf's Fang (legenda). O áudio, quando houver, entra com o mesmo código. */
-export const QUEM={R:"Recepção",G:"Guia",C:"Guia da caverna",L:"Garçom",B:"Bartender",A:"Cinema",M:"Motorista",T:"Rádio"};
+export const QUEM={R:"Recepção",G:"Guia",C:"Guia da caverna",L:"Garçom",B:"Mr. Lance",A:"Cinema",M:"Motorista",T:"Rádio"};
 /* falas que já têm áudio em mundo/wf/voz/<código>.mp3 */
 export const VOZ="R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 G1 G2 G3 G4 G5 G6 G7 G8 C1 C2 C3 C4 L1 L2 L3 L4 L5 B1 B2 B3 B4 A1 A2 A3 M1 M2 M3".split(" ");
 export const FALA={
