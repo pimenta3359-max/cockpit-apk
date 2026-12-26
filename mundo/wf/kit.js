@@ -6,7 +6,9 @@ export const mist=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2
 export function sorte(s){let v=s|0||1;return()=>(v=v*16807%2147483647)/2147483647}
 
 export class Obra{
-  constructor(){this.s={};this.x=0;this.y=0;this.z=0;this.a=0;this.ob=[];this.cx=[]}
+  constructor(){this.s={};this.x=0;this.y=0;this.z=0;this.a=0;this.ob=[];this.cx=[];this.as=[]}
+  /* assento: quadril em x, z, virado para a (frente -z), topo do estofado em y */
+  senta(x,z,a=0,y=.52){const p=this.pt([x,y,z]);this.as.push([p[0],p[1],p[2],this.a+a])}
   /* tudo o que for construído dentro de f fica deslocado e girado */
   em(x,z,a,f,y=0){const o=[this.x,this.y,this.z,this.a],c=Math.cos(o[3]),s=Math.sin(o[3]);this.x=o[0]+x*c+z*s;this.z=o[2]-x*s+z*c;this.y=o[1]+y;this.a=o[3]+a;f();[this.x,this.y,this.z,this.a]=o}
   pt(p){const c=Math.cos(this.a),s=Math.sin(this.a);return[this.x+p[0]*c+p[2]*s,this.y+p[1],this.z-p[0]*s+p[2]*c]}
@@ -85,7 +87,7 @@ export function malhas(C,o,M,G){const T=C.T,R=[];
   return R}
 
 /* ---------- texturas desenhadas na hora ---------- */
-export function texturas(C){
+function desenha(C){
   const T=C.T,t=(w,h,f,r=1)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const x=new T.CanvasTexture(c);x.anisotropy=C.leve?2:4;if(r)x.wrapS=x.wrapT=T.RepeatWrapping;return x};
   const R=sorte(77),X={};
   X.mad=t(512,512,(c,w,h)=>{c.fillStyle="#d9d9d9";c.fillRect(0,0,w,h);const n=4,L=w/n;
@@ -142,14 +144,24 @@ export function pessoa(C,s,luz){
   const uB=new Float32Array(192),U=()=>({uB:{value:uB},uA:{value:new T.Vector3(...luz.a)},uS:{value:new T.Vector3(...luz.s)},uD:{value:new T.Vector3(...luz.d).normalize()}}),geo=(d,x)=>{const G=new T.BufferGeometry;G.setAttribute("position",new T.Float32BufferAttribute(d.p,3));G.setAttribute("normal",new T.Float32BufferAttribute(d.n,3));G.setAttribute("aJ",new T.Float32BufferAttribute(d.j,1));if(x)G.setAttribute("uv",new T.Float32BufferAttribute(d.u,2));else G.setAttribute("color",new T.Float32BufferAttribute(d.c,3));G.setIndex(d.p.length/3>65535?new T.Uint32BufferAttribute(d.i,1):new T.Uint16BufferAttribute(d.i,1));return G},
   corpo=new T.Mesh(geo(B),new T.ShaderMaterial({uniforms:U(),vertexShader:VS,fragmentShader:FS})),grp=new T.Group;corpo.frustumCulled=false;grp.add(corpo);if(R.i.length){const q=U();q.uT={value:face};const r=new T.Mesh(geo(R,1),new T.ShaderMaterial({uniforms:q,vertexShader:VR,fragmentShader:FR}));r.frustumCulled=false;grp.add(r)}grp.name="func_"+s.papel;
   a.position.set(s.at[0],s.y||0,s.at[1]);a.rotation.y=s.ry||0;const E={s,a,mode:s.mode||"stand",ph0:(s.at[0]*7.3+s.at[1]*3.1)%10,ph:0,i:1,dir:1,wait:0,ry:s.ry||0,g:grp,tri:(B.i.length+R.i.length)/3};
-  E.anda=(t,dt,alvo)=>{C.npcPose42(E,t,dt);const k=v.arms;
+  /* E.leva = {pts:[[x,z]…], i, v, longe, fim()}: vai na frente pelo caminho, espera quem ficou para trás e chama com o braço */
+  E.anda=(t,dt,alvo)=>{const G=E.leva;if(G){const p=G.pts[G.i],dA=alvo?H(alvo[0]-a.position.x,alvo[1]-a.position.z):0;G.esp=G.esp?dA>(G.perto||5):dA>(G.longe||8.5);let an=0,q=E.ry;
+      if(!p){E.ry=a.rotation.y;E.leva=null;if(G.fim)G.fim(E)}else if(G.esp&&!G.sozinho){q=Math.atan2(a.position.x-alvo[0],a.position.z-alvo[1])}
+      else{const dx=p[0]-a.position.x,dz=p[1]-a.position.z,d=H(dx,dz),vv=G.v*(dA<2.6?1.35:1),n=vv*dt;if(d<n+.05)G.i++;else{a.position.x+=dx/d*n;a.position.z+=dz/d*n;q=Math.atan2(-dx,-dz);an=vv;E.ph+=n*1.35*Math.PI}}
+      const l=Math.atan2(Math.sin(q-a.rotation.y),Math.cos(q-a.rotation.y));a.rotation.y+=l*Math.min(1,dt*5);if(G.y)a.position.y=G.y(a.position.x,a.position.z);C.avPose39(a,{spd:an,ph:E.ph,hp:-.05,hy:an&&t%7<1.6?.9*Math.sin(t%7/1.6*Math.PI):0});
+      if(!an&&p){const b=v.arms[1];b.p.rotation.set(1.5,0,.25);b.e.rotation.set(.7+.6*Math.sin(t*5),0,0)}E.grava();return}
+    C.npcPose42(E,t,dt);const k=v.arms;
     if(E.mode==="stand"&&!s.fixo){/* olha para o jogador quando ele chega perto, cumprimenta uma vez */
       const dx=alvo?alvo[0]-a.position.x:0,dz=alvo?alvo[1]-a.position.z:0,d=alvo?H(dx,dz):99,q=d<4.2?Math.atan2(-dx,-dz):E.ry,l=Math.atan2(Math.sin(q-a.rotation.y),Math.cos(q-a.rotation.y));a.rotation.y+=clamp(l,-1,1)*Math.min(1,dt*3)*(s.gira===0?0:1);v.head.rotation.y=clamp(l,-.9,.9)*(s.gira===0&&d<4.2?1:.4);v.head.rotation.x=-.06+.03*Math.sin(t*.7+E.ph0);
       if(d<3.6&&!E.oi)E.oi=t;if(d>9)E.oi=0;const h=E.oi?t-E.oi:9;if(h<2.3){const w=Math.min(1,h*4,(2.3-h)*4);k[1].p.rotation.x=.2+w*2.2;k[1].p.rotation.z=.15*w;k[1].e.rotation.x=.3+w*.55;k[1].e.rotation.z=Math.sin(h*9)*.35*w}else k[1].e.rotation.z=0;
       if(s.x==="ficha"){k[0].p.rotation.set(.55,0,.12);k[0].e.rotation.x=1.05}}
-    a.updateMatrixWorld(true);for(let i=0;i<12;i++)J[i].matrixWorld.toArray(uB,i*16)};
+    E.grava()};
+  E.grava=()=>{a.updateMatrixWorld(true);for(let i=0;i<12;i++)J[i].matrixWorld.toArray(uB,i*16)};E.luz=(A,S)=>{grp.traverse(q=>{if(q.isMesh){q.material.uniforms.uA.value.set(...A);q.material.uniforms.uS.value.set(...S)}})};
   E.fim=()=>{grp.traverse(q=>{if(q.isMesh){q.geometry.dispose();q.material.dispose()}})};
   return E}
 
 /* solta tudo o que o grupo criou */
-export function solta(G,X,M){G.traverse(q=>{if(q.isMesh||q.isPoints){q.geometry.dispose();if(q.isInstancedMesh&&q.dispose)q.dispose();const m=Array.isArray(q.material)?q.material:[q.material];for(const k of m)if(k){if(k.map&&k.map.isCanvasTexture)k.map.dispose();k.dispose()}}});if(G.parent)G.parent.remove(G);if(X)for(const k in X)if(X[k]&&X[k].dispose)X[k].dispose();if(M)for(const k in M)M[k].dispose()}
+/* banco único de texturas básicas: todos os módulos usam as mesmas; saem quando o último módulo sai */
+let BK=null,NB=0;
+export function texturas(C){if(!BK){BK=desenha(C);for(const k in BK)if(BK[k]&&BK[k].isTexture)BK[k].comum=1}NB++;return Object.assign({banco:1},BK)}
+export function solta(G,X,M){G.traverse(q=>{if(q.isMesh||q.isPoints){q.geometry.dispose();if(q.isInstancedMesh&&q.dispose)q.dispose();const m=Array.isArray(q.material)?q.material:[q.material];for(const k of m)if(k){if(k.map&&k.map.isCanvasTexture&&!k.map.comum)k.map.dispose();k.dispose()}}});if(G.parent)G.parent.remove(G);if(X)for(const k in X)if(X[k]&&X[k].dispose&&!X[k].comum)X[k].dispose();if(X&&X.banco){X.banco=0;if(--NB<=0&&BK){for(const k in BK)if(BK[k]&&BK[k].dispose)BK[k].dispose();BK=null;NB=0}}if(M)for(const k in M)M[k].dispose()}
