@@ -1,0 +1,26 @@
+/* Várias pessoas na mesma expedição. Cada um publica um só campo extra na presença; quem pega o leme (ou o motor do bote) manda, e os outros acompanham com a mesma física, corrigida aos poucos. */
+const cl=(v,a,b)=>v<a?a:v>b?b:v,dif=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1e3)/1e3;
+/* campos: 0 lugar,1 modo,2 vez do iate,3x,4z,5psi,6u,7manete,8leme | 9 vez do bote,10x,11z,12psi,13u,14manete,15leme,16 guincho,17 estado | 18-20 posição,21 rumo,22 arfagem,23 cilindro */
+export function equipe(c){
+  const{C,F,B,S,E}=c,ME={si:0,sb:0},P=new Map,NM=24;let meu="",iv=null,bv=null,te=0,sg="",tn=0;c.gente=P;
+  const maior=(k)=>{let m=0;for(const p of P.values())m=Math.max(m,p.d[k]);return m},vez=k=>Math.max(Math.round(Date.now()/100)/10,maior(k)+.1);
+  const dono=(k,m)=>{let b=null;for(const p of P.values())if(p.d[k]>m||p.d[k]===m&&m>0&&p.id<meu)if(!b||p.d[k]>b.d[k]||p.d[k]===b.d[k]&&p.id<b.id)b=p;return b};
+  c.noLeme=()=>{for(const p of P.values())if(p.d[1]===2)return p.nome;return""};c.noMotor=()=>{for(const p of P.values())if(p.d[1]===3)return p.nome;return""};
+  c.lugares=()=>{let n=0;for(const p of P.values())if(p.d[1]===3||p.d[1]===4)n++;return n};
+  c.tomaIate=()=>{ME.si=vez(2);iv=null};c.tomaBote=()=>{ME.sb=vez(9);bv=null};c.segue=()=>!!iv;c.segueBote=()=>!!bv;
+  const modo=()=>E.m==="bordo"?1:E.m==="leme"?2:E.m==="bote"?E.pas?4:3:E.m==="agua"?5:0;
+  c.rede=(L,voo,nome)=>{const n=performance.now(),vi=new Set;for(const q of L||[]){const id=q.peer||q.by;if(q.isMe){meu=String(id);continue}const p=q.presence||{},d=p.xb;if(q.kind!=="viewer"||!id||voo!==undefined&&p.flt!==undefined&&p.flt!==voo||!Array.isArray(d)||d.length<NM||d[0]!==S.sem)continue;let ok=1;for(let i=1;i<NM;i++)if(typeof d[i]!=="number"||!isFinite(d[i])){ok=0;break}if(!ok||Math.abs(d[3])>3e4||Math.abs(d[4])>3e4||Math.abs(d[10])>3e4||Math.abs(d[11])>3e4)continue;
+      vi.add(id);let o=P.get(id);if(!o){o={id:String(id),d:d.slice(),s:"",t:n,nome:"",x:0,y:0,z:0,yaw:0,pit:0,ph:0,v:0,novo:1};P.set(id,o)}const s=d.join();if(s!==o.s){o.s=s;o.d=d.slice(0,NM);o.t=n}o.nome=nome(q)}
+    for(const k of P.keys())if(!vi.has(k)){const p=P.get(k);if(iv===p){ME.si=p.d[2];if(p.d[1]===2)F.dp||c.cmd("dp");iv=null}if(bv===p){ME.sb=p.d[9];B.ma=0;bv=null}P.delete(k)}
+    const a=dono(2,ME.si),b=dono(9,ME.sb);if(a&&a!==iv&&E.m==="leme"&&a.d[1]===2){E.m="bordo";C.aviso("Leme",a.nome+" assumiu o leme.")}if(iv&&!a&&F.ma<.02&&E.m!=="leme"&&!F.dp)c.cmd("dp");iv=a;if(b&&b!==bv&&E.m==="bote"&&!E.pas&&b.d[1]===3)E.pas=1;bv=b};
+  const guin=k=>{if(k>0!==B.k>0)c.iate.bote(k>0?0:1);B.k=k};
+  /* antes da física: quem segue recebe velocidade, manete e leme do dono */
+  c.redeQ=(q,dt)=>{const n=performance.now();if(iv){const d=iv.d,l=Math.min(1.2,(n-iv.t)/1e3+.12),s=Math.sin(d[5]),k=Math.cos(d[5]),X=d[3]+s*d[6]*l,Z=d[4]-k*d[6]*l,e=1-Math.exp(-dt*2.6),lo=Math.hypot(X-F.x,Z-F.z)>60;F.dp=0;F.ap=0;F.joy=0;F.alvo=null;F.ma=d[7];F.leme=d[8];F.u+=(d[6]-F.u)*e;F.x+=(X-F.x)*(lo?1:e);F.z+=(Z-F.z)*(lo?1:e);F.psi+=dif(d[5],F.psi)*(lo?1:e)}
+    if(bv){const d=bv.d,l=Math.min(1.2,(n-bv.t)/1e3+.12),X=d[10]+Math.sin(d[12])*d[13]*l,Z=d[11]-Math.cos(d[12])*d[13]*l,e=1-Math.exp(-dt*3.2);B.lanca=0;const so=d[17]&1;if(so||d[16]>0){guin(so?1:d[16])}else if(B.k>0)guin(0);B.solto=so?1:0;B.am=d[17]>>1&1;if(so){B.ma=d[14];B.le=d[15];B.u+=(d[13]-B.u)*e;const lo=Math.hypot(X-B.x,Z-B.z)>40;B.x+=(X-B.x)*(lo?1:e);B.z+=(Z-B.z)*(lo?1:e);B.psi+=dif(d[12],B.psi)*(lo?1:e)}}
+    for(const p of P.values()){const d=p.d,e=p.novo?1:Math.min(1,dt*7);p.novo=0;const vx=(d[18]-p.x)*e,vy=(d[19]-p.y)*e,vz=(d[20]-p.z)*e;if(p.m!==d[1]){p.m=d[1];p.x=d[18];p.y=d[19];p.z=d[20]}else{p.x+=vx;p.y+=vy;p.z+=vz}p.v+=(Math.hypot(vx,vy,vz)/Math.max(dt,.004)-p.v)*Math.min(1,dt*4);p.yaw+=dif(d[21],p.yaw)*e;p.pit+=(d[22]-p.pit)*e;p.ph+=dt*(1.4+3.4*Math.min(1.4,p.v))}
+    /* publica: 7 vezes por segundo quando algo se mexe, senão uma vez a cada 2 s */
+    te+=dt;tn+=dt;if(te>.14&&(q.eu||tn>2)){te=0;const m=modo(),D=c.D,x=m===5&&D?D.x:E.p.x,y=m===5&&D?D.y:m===1||m===2?E.p.y:0,z=m===5&&D?D.z:E.p.z,yw=c.olho?c.olho.yaw:0,pt=c.olho?c.olho.pitch:0,a=[S.sem,m,ME.si,r2(F.x),r2(F.z),r3(F.psi),r2(F.u),r2(F.ma),r2(F.leme),ME.sb,r2(B.x),r2(B.z),r3(B.psi),r2(B.u),r2(B.ma),r2(B.le),r2(B.solto?1:B.k),(B.solto?1:0)|(B.am?2:0),r2(x),r2(y),r2(z),r2(yw),r2(pt),m===5&&D?D.sc:m===4?E.pas:0];if(iv)a[2]=0;if(bv)a[9]=0;const s=a.join();if(s!==sg&&(m||ME.si&&!iv||ME.sb&&!bv||tn>1)||tn>2){sg=s;tn=0;C.publica({xb:a})}}};
+  /* onde desenhar um colega: devolve true quando ele está no barco; 2 quando está mergulhando */
+  c.colega=(id,o)=>{const p=P.get(id);if(!p)return 0;const m=p.d[1];if(m===1||m===2){c.mun(p.x,p.y,p.z,o);o.yaw=p.yaw;return 1}if(m===3||m===4){const s=m===3?0:p.d[23]===2?2:1;B.mun(s===1?-.24:s===2?.24:-.15,-.3,s?-.42:.85,o);o.yaw=-B.psi;return 3}return m===5?2:0};
+  c.outros=()=>{const L=c.outros.l||(c.outros.l=[]);L.length=0;if(B.solto&&E.m!=="bote")L.push(c.outros.a||(c.outros.a=[0,0]));if(L[0]){L[0][0]=B.x;L[0][1]=B.z}for(const b of c.J.barcos)if(Math.abs(b[0]-F.x)+Math.abs(b[1]-F.z)<4e3)L.push(b);return L};
+  c.mergulhadores=f=>{let i=0;for(const p of P.values())if(p.d[1]===5)f(i++,p);return i};void cl}

@@ -1,0 +1,61 @@
+/* Peixes do mergulho: 8 formas instanciadas, nado no vértice, decisões 10 vezes por segundo. Os vetores nascem uma vez só. */
+import{matSub,instS,poeR,CAM}from"./fundo.js";
+import{ESP,ZONA,CASA,sorteia,az}from"./especies.js";
+const cl=(v,a,b)=>v<a?a:v>b?b:v,DP=Math.PI*2;
+/* corpo por seções [z, meia largura, acima, abaixo] + nadadeiras [[x,y,z]…]; costas escuras e barriga clara */
+function forma(T,S,F,o={}){const P=[],K=[],I=[],n=8;S.forEach((s,i)=>{for(let a=0;a<n;a++){const t=a/n*DP,c=Math.cos(t),e=Math.sin(t);P.push(e*s[1],c>0?c*s[2]:c*s[3],s[0]);const v=o.costa!==undefined?(c>0?o.costa:1):.55+.45*cl(.5-c*.75,0,1);K.push(v,v,v)}if(i)for(let a=0;a<n;a++){const b=(i-1)*n+a,d=(i-1)*n+(a+1)%n;I.push(b,b+n,d,d,b+n,d+n)}});
+  {const b=P.length/3;P.push(0,(S[0][2]-S[0][3])/2,S[0][0]-S[0][1]*.6);K.push(.7,.7,.7);for(let a=0;a<n;a++)I.push(b,a,(a+1)%n)}
+  /* olhos: disco claro com pupila */
+  if(o.olho)for(const l of[-1,1]){const[z,y,x,r]=o.olho;for(const[q,v,e]of[[1,.95,0],[.58,.04,.003]]){const b=P.length/3;for(let a=0;a<6;a++){const t=a/6*DP;P.push(l*(x+e),y+Math.sin(t)*r*q,z+Math.cos(t)*r*q);K.push(v,v,v)}for(let a=1;a<5;a++)I.push(b,b+a,b+a+1)}}
+  for(const f of F){const b=P.length/3,v=f.v||.6;for(const p of f.p){P.push(...p);K.push(v,v,v)}for(let i=1;i<f.p.length-1;i++)I.push(b,b+i,b+i+1)}
+  const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.setIndex(I);g.computeVertexNormals();return g}
+const par=(f,v)=>[{p:f,v},{p:f.map(p=>[-p[0],p[1],p[2]]),v}];
+function formas(T){return[
+  forma(T,[[-.5,.004,.004,.004],[-.42,.03,.035,.035],[-.25,.065,.085,.09],[0,.072,.10,.105],[.22,.04,.06,.06],[.38,.012,.016,.016],[.4,.008,.012,.012]],[{p:[[0,0,.37],[0,.17,.5],[0,.03,.42]]},{p:[[0,0,.37],[0,-.03,.42],[0,-.17,.5]]},{p:[[0,.09,-.08],[0,.17,.06],[0,.08,.08]]},{p:[[0,-.09,.06],[0,-.16,.18],[0,-.06,.18]]},...par([[.06,-.02,-.22],[.15,-.05,-.05],[.06,-.03,-.15]])],{olho:[-.38,.022,.045,.014]}),
+  forma(T,[[-.5,.006,.0,.02],[-.45,.035,.07,.06],[-.3,.065,.165,.14],[-.05,.07,.19,.18],[.2,.035,.10,.10],[.36,.01,.02,.02],[.38,.008,.014,.014]],[{p:[[0,0,.35],[0,.2,.52],[0,.02,.41]]},{p:[[0,0,.35],[0,-.02,.41],[0,-.2,.52]]},{p:[[0,.18,-.05],[0,.29,.04],[0,.09,.24]]},{p:[[0,-.17,.0],[0,-.27,.07],[0,-.09,.24]]},...par([[.065,-.03,-.2],[.17,-.10,.05],[.06,-.07,-.12]])],{olho:[-.4,.04,.052,.019]}),
+  forma(T,[[-.5,.006,.006,.006],[-.42,.05,.035,.03],[-.27,.075,.075,.07],[-.05,.075,.085,.08],[.18,.04,.05,.05],[.34,.016,.022,.022],[.38,.01,.014,.012]],[{p:[[0,0,.34],[0,.2,.52],[0,.04,.42]]},{p:[[0,0,.34],[0,.02,.41],[0,-.09,.43]]},{p:[[0,.07,-.12],[0,.21,.02],[0,.07,.03]]},{p:[[0,.04,.2],[0,.08,.27],[0,.03,.27]]},...par([[.06,-.03,-.2],[.26,-.09,-.02],[.07,-.04,-.05]]),...par([[.03,-.05,.14],[.09,-.07,.22],[.03,-.04,.21]])],{costa:.62,olho:[-.4,.01,.058,.008]}),
+  forma(T,[[-.44,.03,.012,.012],[-.4,.05,.03,.03],[-.27,.07,.07,.07],[-.05,.072,.085,.08],[.18,.038,.05,.05],[.34,.016,.022,.022],[.38,.01,.014,.012]],[{p:[[0,0,.34],[0,.23,.54],[0,.04,.42]]},{p:[[0,0,.34],[0,.02,.41],[0,-.09,.43]]},{p:[[0,.07,-.14],[0,.27,-.02],[0,.07,.0]]},...par([[0,.004,-.5],[.17,.004,-.47],[.175,.004,-.41],[0,.004,-.41]],.6),...par([[0,-.008,-.41],[.175,-.008,-.41],[.17,-.008,-.47],[0,-.008,-.5]],.9),...par([[.06,-.03,-.2],[.2,-.08,-.06],[.07,-.04,-.07]])],{costa:.62}),
+  (()=>{const P=[],K=[],I=[],Q=[[0,-.30,.28],[.08,-.31,.25],[.16,-.24,.18],[.28,-.13,.12],[.40,.0,.10],[.5,.13,.14]];for(const l of[1,-1]){const b0=P.length/3;Q.forEach((q,i)=>{const e=.055*(1-q[0]*1.9);for(const[y,v]of[[e,.42],[-e,1]])for(let k=0;k<3;k++){const z=q[1]+(q[2]-q[1])*k/2;P.push(q[0]*l,k===1?y:y*.12,z);const w=y>0&&k===0&&i>1&&i<4?.8:v;K.push(w,w,w)}if(i)for(let f=0;f<2;f++)for(let k=0;k<2;k++){const a=b0+(i-1)*6+f*3+k,c=a+6;I.push(a,c,a+1,a+1,c,c+1)}})}
+    const add=(L,v)=>{const b=P.length/3;for(const p of L){P.push(...p);K.push(v,v,v)}for(let i=1;i<L.length-1;i++)I.push(b,b+i,b+i+1)};add([[.012,0,.24],[-.012,0,.24],[0,0,.72]],.4);for(const l of[1,-1])add([[l*.08,-.01,-.29],[l*.10,-.03,-.42],[l*.06,-.04,-.41],[l*.05,-.01,-.29]],.5);const g=new T.BufferGeometry;g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.setIndex(I);g.computeVertexNormals();return g})(),
+  forma(T,[[-.52,.02,.03,.02],[-.44,.05,.05,.04],[-.36,.045,.04,.035],[-.33,.13,.05,.04],[-.18,.27,.14,.06],[.05,.30,.17,.065],[.25,.2,.10,.05],[.4,.03,.02,.02]],[...par([[.16,0,-.27],[.5,.0,-.22],[.62,.0,.04],[.45,.0,-.05],[.2,0,-.1]],.7),...par([[.13,0,.26],[.3,0,.36],[.26,0,.44],[.1,0,.34]],.7)],{costa:.62,olho:[-.46,.015,.048,.012]}),
+  forma(T,[[-.5,.02,.05,.05],[-.42,.07,.19,.19],[-.2,.11,.33,.33],[.05,.10,.36,.36],[.25,.05,.33,.33],[.33,.02,.29,.29],[.38,.004,.24,.24]],[{p:[[0,.3,.1],[0,.78,.27],[0,.27,.33]]},{p:[[0,-.3,.1],[0,-.27,.33],[0,-.78,.27]]},...par([[.1,0,-.1],[.17,.05,.02],[.1,-.05,.02]])],{olho:[-.37,.06,.084,.02]}),
+  forma(T,[[-.5,.01,.02,.03],[-.42,.05,.12,.09],[-.25,.08,.20,.16],[0,.08,.21,.18],[.22,.04,.12,.11],[.34,.014,.05,.05]],[{p:[[0,.05,.33],[0,.15,.5],[0,0,.45],[0,-.15,.5],[0,-.05,.33]]},{p:[[0,.19,-.2],[0,.29,-.05],[0,.24,.18],[0,.1,.25]]},{p:[[0,-.16,.02],[0,-.24,.14],[0,-.1,.24]]},...par([[.07,-.02,-.2],[.17,-.07,-.05],[.07,-.07,-.12]],.8)],{olho:[-.36,.055,.068,.026]})]}
+const REC=[[1,.52,.20],[1,.82,.22],[.30,.58,1],[.92,.40,.62],[.95,.95,.88]];
+export function fauna(C,c,H){
+  const T=C.T,{M,S}=c,D=c.D,LIM=[40,80,135][C.preset]||80,G=formas(T),m1=matSub(C,H,{peixe:1,dois:1}),m2=matSub(C,H,{peixe:2,dois:1}),m3=matSub(C,H,{peixe:3,dois:1}),cap=[40,40,8,8,8,6,4,LIM],raiz=new T.Group;raiz.name="expFauna";
+  const K=G.map((g,i)=>{const k=instS(C,g,i===4?m2:i===5?m3:m1,cap[i],"expPeixe"+i,1);raiz.add(k);return k}),NG=14,gr=[],tmp={},zona=ZONA[S.zona[0]];
+  for(let i=0;i<NG;i++)gr.push({on:0,id:0,z0:null,e:null,n:0,x:0,y:0,z:0,ang:0,ox:0,oy:0,oz:0,st:0,tst:0,px:0,py:0,pz:0,vai:0,i0:0});
+  const N=LIM,X=new Float32Array(N*3),V=new Float32Array(N*3),R=new Float32Array(N*3),dono=new Int8Array(N).fill(-1),AF=new Float32Array(N*2),n0=new Uint8Array(8);let tq=0,td=0,ts=0,tr=0;
+  const f={raiz,gr,X,V,R,dono,N,K,preso:-1,taxa:0,ladrao:-1,vivos:0};
+  const solta=g=>{for(let i=0;i<N;i++)if(gr[dono[i]]===g){if(i===f.preso)continue;dono[i]=-1}g.on=0};
+  const tem=id=>{for(const g of gr)if(g.on&&g.id===id)return g;return null};
+  const novo=(o,dia,cd)=>{let g=null;for(const q of gr)if(!q.on){g=q;break}if(!g)return;let li=0;for(let i=0;i<N;i++)if(dono[i]<0)li++;const e=o.z0.e,n=Math.min(o.n,cap[e.f],li,o.z0.k==="coral_boids"?Math.round(LIM*.42):99);if(n<1||n<Math.min(o.z0.a,4)*.5)return;
+    Object.assign(g,o);g.on=1;g.e=e;g.n=n;g.st=0;g.vai=0;g.ox=g.oy=g.oz=0;g.w=e.v/(7+9*az(o.id,1,2,3));g.r=5+9*az(o.id,2,2,3);
+    /* entra nadando de fora da vista */
+    const a=Math.atan2(g.x-D.x,g.z-D.z),ds=Math.hypot(g.x-D.x,g.z-D.z),lon=ds<cd?cd-ds+4:0;const gi=gr.indexOf(g);let j=0;for(let i=0;i<N&&j<n;i++){if(dono[i]>=0)continue;dono[i]=gi;const q=i*3,ab=1.1*Math.cbrt(n)*e.t*(e.f===7&&e.t<.3?2.2:1.15);R[q]=(az(o.id,j,1,7)-.5)*2*ab;R[q+1]=(az(o.id,j,2,7)-.5)*ab*(e.f===4?.5:.9);R[q+2]=(az(o.id,j,3,7)-.5)*2*ab;X[q]=g.x+Math.sin(a)*lon+R[q];X[q+1]=Math.min(-1,g.y+R[q+1]);X[q+2]=g.z+Math.cos(a)*lon+R[q+2];V[q]=V[q+1]=V[q+2]=0;AF[i*2]=az(o.id,j,4,7)*DP;AF[i*2+1]=.82+.36*az(o.id,j,5,7);j++}};
+  f.escolhe=(vis,tol,pre)=>{/* peixe no centro da vista */let b=-1,bd=1e9;const cp=Math.cos(D.pit),dx=-Math.sin(D.yaw)*cp,dy=Math.sin(D.pit),dz=-Math.cos(D.yaw)*cp;for(let i=0;i<N;i++){if(dono[i]<0)continue;const q=i*3,x=X[q]-D.x,y=X[q+1]-D.y-.1,z=X[q+2]-D.z,p=x*dx+y*dy+z*dz;if(p<.4||p>vis)continue;const l=Math.sqrt(Math.max(0,x*x+y*y+z*z-p*p)),e=gr[dono[i]].e,v=l-e.t*.4;if(v<tol*p&&(v+p*.05)<bd&&(!pre||pre(e))){bd=v+p*.05;b=i;f.dist=p;f.erro=l/p}}return b};
+  f.especie=i=>gr[dono[i]].e;f.chave=i=>gr[dono[i]].z0.k;
+  f.assusta=(x,y,z,r)=>{for(const g of gr)if(g.on&&Math.hypot(g.px-x,g.py-y,g.pz-z)<r&&g.e.f!==5){g.st=4;g.tst=5}};
+  f.anda=(q,dt,vis)=>{const agora=Date.now()/1e3,cd=vis*1.35;ts+=dt;tr-=dt;f.taxa=Math.max(0,f.taxa-dt);
+    if(tr<=0){tr=1.1;const a=Math.floor(D.x/CASA),b=Math.floor(D.z/CASA);for(const g of gr)if(g.on)g.viu=0;for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const z of zona)if(sorteia(S,M,z,i,j,agora,q.dia,tmp)){const g=tem(tmp.id);if(g)g.viu=1;else if(Math.hypot(tmp.x-D.x,tmp.z-D.z)<vis*1.5){novo(tmp,q.dia,cd);const h=tem(tmp.id);if(h)h.viu=1}}
+      for(const g of gr)if(g.on&&!g.viu&&!g.vai){g.vai=1;g.st=0}}
+    /* decisões */
+    td+=dt;const dez=td>=.1;if(dez)td=0;
+    for(const g of gr){if(!g.on)continue;const e=g.e,k=agora*g.w%DP+g.ang;let ax=g.x+Math.cos(k)*g.r,az2=g.z+Math.sin(k*1)*g.r*.8,ay=g.y+Math.sin(k*2)*.6;g.tst-=dt;
+      if(dez){const d=Math.hypot(g.px-D.x,g.py-D.y,g.pz-D.z),calmo=D.kt<.25,fu=e.fu*(D.sc?(e.ra>2&&e.f<4?1.35:1):.6);if(g.st!==4&&d<fu*.75&&!(calmo&&!D.sc)&&e.fu>2.1){g.st=4;g.tst=2.5+e.fu*.35}else if(g.st===4&&g.tst<0)g.st=0;else if(!g.st&&calmo&&d<vis*.8&&g.tst<0){g.tst=5;if(Math.random()<e.cu*(D.sc?.7:1.3)*.5){g.st=2;g.tst=9}}else if(g.st===2&&g.tst<0){g.st=0;g.tst=8}}
+      const sp=e.v*(g.st===4?2.6:g.vai?1.5:1);let tx=0,ty=0,tz=0;if(g.vai){const a=Math.atan2(g.px-D.x,g.pz-D.z);g.ox+=Math.sin(a)*sp*dt;g.oz+=Math.cos(a)*sp*dt;if(e.fundo)g.oy-=.5*dt;if(Math.hypot(g.px-D.x,g.pz-D.z)>cd+3&&!(f.preso>=0&&gr[dono[f.preso]]===g)){solta(g);continue}}
+      else{if(g.st===4){const a=Math.atan2(g.px-D.x,g.pz-D.z);tx=Math.sin(a)*14;tz=Math.cos(a)*14;ty=e.fundo?-5:e.recife?-1.5:0}else if(g.st===2){const a=agora*.35+g.ang;tx=D.x+Math.cos(a)*(e.fu*.62+1)-ax;tz=D.z+Math.sin(a)*(e.fu*.62+1)-az2;ty=D.y-ay}const u=Math.min(1,dt*(g.st===4?1.3:.35));g.ox+=(tx-g.ox)*u;g.oy+=(ty-g.oy)*u;g.oz+=(tz-g.oz)*u}
+      g.tx=ax+g.ox;g.ty=ay+g.oy;g.tz=az2+g.oz;g.sp=sp;g.px=g.py=g.pz=0;g.c=0}
+    /* cada peixe segue o seu lugar no cardume e abre passagem para o mergulhador */
+    n0.fill(0);f.vivos=0;for(let i=0;i<N;i++){const gi=dono[i];if(gi<0)continue;const g=gr[gi];if(!g.on){dono[i]=-1;continue}const e=g.e,o=i*3,ph=AF[i*2],s=AF[i*2+1];f.vivos++;
+      let vx,vy,vz;if(i===f.preso){vx=V[o];vy=V[o+1];vz=V[o+2]}else{const w=agora*.31+ph;let tx=g.tx+R[o]*Math.cos(w*.4)-R[o+2]*Math.sin(w*.4)*.4+Math.sin(w*1.7)*e.t*.5,ty=g.ty+R[o+1]+Math.sin(w*1.3)*e.t*.25,tz=g.tz+R[o+2]*Math.cos(w*.4)+R[o]*Math.sin(w*.4)*.4;if(i===f.ladrao&&f.preso>=0){const p=f.preso*3;tx=X[p];ty=X[p+1];tz=X[p+2]}
+        let dx=tx-X[o],dy=ty-X[o+1],dz=tz-X[o+2];const d=Math.hypot(dx,dy,dz)||1,mv=g.sp*(i===f.ladrao?2.3:1)*(d>5?1.7:1),k=Math.min(mv,d*1.1)/d;dx*=k;dy*=k;dz*=k;const qx=X[o]-D.x,qy=X[o+1]-D.y,qz=X[o+2]-D.z,l=Math.hypot(qx,qy,qz),ab=e.t<.3?1.9:.9+e.t*.7;if(l<ab){const u=(ab-l)/ab*3.2/(l||1);dx+=qx*u;dy+=qy*u;dz+=qz*u}
+        const u=Math.min(1,dt*(e.t<.3?4:2.2));vx=V[o]+=(dx-V[o])*u;vy=V[o+1]+=(dy*.8-V[o+1])*u;vz=V[o+2]+=(dz-V[o+2])*u}
+      X[o]+=vx*dt;X[o+1]+=vy*dt;X[o+2]+=vz*dt;if((i&7)===(tq&7)){const fu=-M.fundo(X[o],X[o+2])+.25+e.t*.22;if(X[o+1]<fu)X[o+1]+=(fu-X[o+1])*.6}const lim=e.f===4||e.f===5?-.7:-.9;if(X[o+1]>lim)X[o+1]=lim;g.px+=X[o];g.py+=X[o+1];g.pz+=X[o+2];g.c++;
+      const kk=K[e.f],w=n0[e.f];if(w>=cap[e.f])continue;n0[e.f]++;const vh=Math.hypot(vx,vz),yaw=vh>.03?Math.atan2(-vx,-vz):AF[i*2],ve=Math.hypot(vh,vy),vel=ve/Math.max(.4,e.v);poeR(kk.instanceMatrix.array,w,X[o],X[o+1],X[o+2],yaw,cl(Math.atan2(vy,vh+.35),-.5,.5),e.f===4&&g.st===2?Math.sin(agora*.5+ph)*.6:0,e.t*s,e.fino||1);const c0=e.t<.3?REC[g.id%5]:e.c,b=.86+.28*(s-.82)/.36;kk.instanceColor.setXYZ(w,c0[0]*b,c0[1]*b,c0[2]*b);
+      const rit=e.f===4?1.5:e.f===5?1.9:e.t<.3?11:cl(7.5/Math.sqrt(e.t),3,9);kk.aF.setXYZW(w,ph,rit,cl(.45+vel*.5,.4,1.7)*(e.f>3&&e.f<7?1:1),0)}
+    tq++;for(const g of gr)if(g.on){if(!g.c){g.on=0;continue}g.px/=g.c;g.py/=g.c;g.pz/=g.c}
+    for(let i=0;i<8;i++){const k=K[i];k.count=n0[i];k.visible=n0[i]>0||!!C.revela;if(n0[i])k.instanceMatrix.needsUpdate=k.instanceColor.needsUpdate=k.aF.needsUpdate=true}};
+  f.tira=i=>{if(f.ladrao>=0&&dono[f.ladrao]<0)f.ladrao=-1;dono[i]=-1;f.preso=-1};
+  f.dispose=()=>{for(const k of K)k.dispose();for(const g of G)g.dispose();m1.dispose();m2.dispose();m3.dispose()};return f}
+void CAM;void ESP;

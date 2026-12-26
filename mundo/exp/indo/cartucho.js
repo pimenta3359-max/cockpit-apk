@@ -7,6 +7,7 @@ import{iate,fisica}from"../iate.js";
 import{Telas}from"../telas.js";
 import{boias}from"../boias.js";
 import{bordo}from"../bordo.js";
+import{mergulho}from"../mergulho.js";
 async function perto(C,S,pausa){
   const[J,b]=await Promise.all([C.json("./mundo/exp/indo/"+S.k+".json"),C.bin("./mundo/exp/indo/"+S.k+".bin")]);await pausa(1);
   const T=C.T,M=new Mar(new Int8Array(b),J.g,S.bioma,S.corr,S.sem),L=luzes(C),raiz=new T.Group;raiz.name="expPerto";M.tempo(0);
@@ -23,5 +24,5 @@ async function perto(C,S,pausa){
       V.raiz.visible=dc<14e3&&!sub;if(V.raiz.visible)V.anda(q.t,dt,q.eu||[q.cx,q.cz],dc<620,-a+Math.PI);if(!sub||dc<4e3)BO.anda(q);cena.bordoQ(q,dt,dc)},
     dispose(){if(cena.bordoFim)cena.bordoFim();W.dispose();BO.dispose();V.dispose();I.dispose();if(raiz.parent)raiz.parent.remove(raiz)}};
   bordo(cena);return cena}
-async function fundo(){throw new Error("em obras")}
+const fundo=(C,cena,pausa)=>mergulho(C,cena,pausa);
 export const cartucho={id:"indonesia",lugares:SITIOS,perto,fundo};
