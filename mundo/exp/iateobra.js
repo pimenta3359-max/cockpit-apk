@@ -1,7 +1,7 @@
 /* Desenho do iate: casco liso, superestrutura curva, salão com cozinha, cabines nos dois cascos, portas. Só geometria e um atlas.
    Eixos: x boreste, y cima (0 = linha d'água), z popa. A luz de dentro é assada nas cores dos vértices; nenhuma luz de cena. */
 import{tela}from"./base.js";
-import{caixa}from"./cinto.js";
+import{caixa}from"./cinto.js";import{suportes}from"./pescacfg.js";
 const DP=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,mi=(a,b,t)=>a+(b-a)*t,su=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
 export const BR=[.95,.955,.95],CZ=[.20,.225,.25],PT=[.07,.08,.095],CR=[.90,.88,.83],AZ=[.16,.30,.42],IN=[.76,.78,.80],TT=[1,1,1];
 const U=(x,y,w,h)=>[(x+1)/1024,1-(y+h-1)/1024,(x+w-1)/1024,1-(y+1)/1024];
@@ -122,7 +122,7 @@ export function fora(o,ESC){const y=1.55;
   /* popa: mesa de teca, sofá em U, cilindros, arbaletes, bancada com pia e churrasqueira */
   almT(o,MAD,0,y+.68,7.3,1.7,.055,.95,.02,TT);for(const x of[-.5,.5]){o.cil("c",x,y,7.3,.045,.045,.68,8,IN);o.tor("c",x,y,7.3,[[.17,0],[.15,.02]],10,IN)}flores(o,0,y+.735,7.3);for(const x of[-1.5,1.5]){cx(o,null,x*1.03,y,7.3,.58,.3,1.7,BR);almT(o,COU,x,y+.29,7.3,.6,.15,1.7,.05,TT,{sombra:0});almT(o,COU,x+Math.sign(x)*.27,y+.42,7.3,.15,.46,1.7,.06,TT,{sombra:0});almT(o,x<0?AL1:AL2,x+Math.sign(x)*.12,y+.44,7.85,.14,.36,.38,.06,TT,{sombra:0});almT(o,x<0?AL2:AL1,x+Math.sign(x)*.12,y+.44,6.75,.14,.36,.38,.06,TT,{sombra:0})}
   for(const s of[-1,1]){o.alm("c",s*3.55,y,7.6,.46,.44,1.95,.04,BR);for(let i=0;i<5;i++){const z=6.85+i*.37;o.tor("c",s*3.55,y+.44,z,[[.09,0],[.10,.02],[.10,.52],[.07,.6],[.03,.64]],10,s>0?[.92,.76,.18]:[.80,.83,.86]);o.cil("c",s*3.55,y+1.07,z,.034,.034,.07,6,CZ);cx(o,null,s*3.55,y+.86,z,.215,.03,.215,PT,{sombra:0})}}
-  caixa(o);
+  caixa(o);suportes(o);
   cx(o,null,2.56,y,5.62,.8,1.5,.24,CZ);for(let i=0;i<3;i++){o.tub("c",[[2.30+i*.26,y+.15,5.78],[2.30+i*.26,y+1.42,5.78]],.02,6,[.10,.11,.12]);o.tub("c",[[2.30+i*.26,y+.35,5.80],[2.30+i*.26,y+1.5,5.80]],.006,4,IN)}
   movel(o,-2.4,5.68,.95,.5,.92,y,0,2,{tampo:1});o.alm("c",-2.55,y+.955,5.68,.42,.12,.4,.03,[.62,.64,.67],{sombra:0});
   /* guarda-corpo inox */

@@ -55,3 +55,5 @@ export function passagem(S,M,z,t,x,y,Z,o){const w=Math.floor(t/SAIDA);if(!veio(S
 export function sobCasco(S,M,x,z,t,dia,L){let n=0;const o=sobCasco.o||(sobCasco.o={}),q=ZONA[S.zona[0]],a=Math.floor(x/CASA),b=Math.floor(z/CASA);for(let v=0;v<NV;v++)for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){if(n>7)return n;if(sorteia(S,M,q,i,j,v,t,dia,o)&&Math.hypot(o.x-x,o.z-z)<24){L[n*2]=-o.y;L[n*2+1]=o.z0.e.t*Math.min(8,o.n);n++}}return n}
 /* peso sorteado: quase sempre perto da média; de vez em quando um troféu */
 export const peso=(e,r1,r2)=>r2>.93?e.kg+(e.tr-e.kg)*(.35+.65*r1):e.kg*(.55+.85*r1);
+/* álbum e recordes do jogador, um só para foto, arpão e vara */
+export function album(c){if(c.album)return c.album;let m;try{m=JSON.parse(localStorage.getItem("ex139f")||"{}")}catch(e){m={}}return c.album={mem:m&&typeof m==="object"?m:{},guarda(){try{localStorage.setItem("ex139f",JSON.stringify(this.mem))}catch(e){}}}}

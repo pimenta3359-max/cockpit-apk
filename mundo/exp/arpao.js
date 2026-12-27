@@ -1,7 +1,7 @@
 /* Arpão com cabo (Verlet) e carretilha, e câmera submarina. */
 import{Obra,junta}from"./base.js";
 import{matSub,CAM}from"./fundo.js";
-import{NOMES,peso}from"./especies.js";
+import{NOMES,peso,album}from"./especies.js";
 const cl=(v,a,b)=>v<a?a:v>b?b:v,ALC=7.5;
 export function arpao(C,c,H,f){
   const T=C.T,{M,S}=c,D=c.D,m=matSub(C,H,{dois:1}),NC=16,P=new Float32Array(NC*3),A=new Float32Array(NC*3),raiz=new T.Group;raiz.name="expArpao";
@@ -18,7 +18,7 @@ export function arpao(C,c,H,f){
   const bico=()=>{const d=dir(),cy=Math.cos(D.yaw),sy=Math.sin(D.yaw),sp=Math.sin(D.pit),cp=Math.cos(D.pit),k=a.mk,x=.2*(1-k),y=-.13+.04*k,z=-.05+.30*k-a.rc*.12;if(c.tp&&k<.3&&c.corpo){const m=c.corpo.mao(vH);Pg[0]=m.x+d[0]*.06;Pg[1]=m.y+.11;Pg[2]=m.z+d[2]*.06}else{Pg[0]=D.x+cy*x+sy*sp*y+d[0]*z;Pg[1]=D.y+.1+(D.bob||0)+cp*y+d[1]*z;Pg[2]=D.z-sy*x+cy*sp*y+d[2]*z}Bc[0]=Pg[0]+d[0]*1.05;Bc[1]=Pg[1]+d[1]*1.05;Bc[2]=Pg[2]+d[2]*1.05;return Bc};
   const larga=()=>{D.qx=D.qy=D.qz=0;if(a.st)a.rec=1.4;a.st=0;a.q=-1;f.preso=-1;f.ladrao=-1;a.ten=0};
   c.larga=larga;
-  let mem;try{mem=JSON.parse(localStorage.getItem("ex139f")||"{}")}catch(e){mem={}}const guarda=()=>{try{localStorage.setItem("ex139f",JSON.stringify(mem))}catch(e){}};
+  const AL=album(c),mem=AL.mem,guarda=()=>AL.guarda();
   c.mirar=()=>{if(!D.sub)return;a.mira^=1;c.toca("chave")};c.lente=()=>a.mk>.01?70-(S.arpao?32:40)*a.mk:0;
   /* alvo: o que está no centro da vista; e = erro angular já descontado o corpo do peixe */
   const Lm={x:null,y:0,w:0,h:0,texto:"",cor:"#eafcff",mira:0,barra:-1};

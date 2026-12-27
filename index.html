@@ -4450,7 +4450,7 @@ function exCtx139(){const O=exS139();return{T:Lk.T,r:Lk.r,leve:!!pk,get preset()
 imagem:u=>new Promise((ok,no)=>{const I=new Image;I.onload=()=>{const t=new Lk.T.Texture(I);t.anisotropy=pk?3:8;t.needsUpdate=true;ok(t)};I.onerror=()=>no(new Error("imagem"));I.src=u+"?v="+(window.__fsVer||"1")}),
 json:u=>fetch(u+"?v="+(window.__fsVer||"1")).then(r=>{if(!r.ok)throw new Error(u);return r.json()}),bin:u=>fetch(u+"?v="+(window.__fsVer||"1")).then(r=>{if(!r.ok)throw new Error(u);return r.arrayBuffer()}),
 mostra:(r,f)=>{exG139().add(r);return wfRevela128(r,f)},diz:t=>{if(exDbg139())console.log("[EXP] "+t)},erro:e=>{console.error(e);O.err=String(e&&e.stack||e).slice(0,300)},
-vai:exVai139,painel:exPainel139,aberto:()=>!!exPainel139.e,aviso:(a0,b,c0)=>toast("ex139",a0," · "+b,c0||"#2fd4ff"),som:()=>PZ,somOn:()=>VZ,musica:()=>mus138(),npc:null,hud:exHud139,clarao:exClar139,mergulha:exMerg139,mira:exMira143,publica:a=>{if(xA)xA.presence(a).catch(()=>{})}}}
+vai:exVai139,painel:exPainel139,aberto:()=>!!exPainel139.e,aviso:(a0,b,c0)=>toast("ex139",a0," · "+b,c0||"#2fd4ff"),som:()=>PZ,somOn:()=>VZ,musica:()=>mus138(),npc:null,hud:exHud139,clarao:exClar139,mergulha:exMerg139,mira:exMira143,pescaHud:exPesca144,publica:a=>{if(xA)xA.presence(a).catch(()=>{})}}}
 function exPre139(){const q=localStorage.getItem("ex139q");return q===null||q===""?pk?1:2:C(+q,0,2)}
 function exDbg139(){return localStorage.getItem("fsnpc")==="1"}
 function exG139(){const O=exS139();if(!O.g3){O.g3=new Lk.T.Group;O.g3.name="exp139";O.g3.scale.setScalar(3.28084)}if(O.g3.parent!==Lk.sW)Lk.sW.add(O.g3);return O.g3}
@@ -4474,7 +4474,7 @@ function exHud139(o){const K=exHud139;if(!o){if(K.e){K.e.remove();K.e=null}retur
 const e=K.e,q=e.querySelectorAll("span"),p=(k,t)=>{if(k.textContent!==t)k.textContent=t};p(e.querySelector("b"),o.prof.toFixed(1).replace(".",",")+" m");p(q[0],o.tempo);p(q[1],(o.sc?"Ar ":"Fôlego ")+o.art);p(q[2],String(o.temp).replace(".",",")+" °C");p(q[3],("00"+Math.round(o.rumo)%360).slice(-3)+"°");const b=e.querySelector("i");b.style.width=Math.max(2,o.ar*100)+"%";b.style.background=o.ar>.5?"#39d98a":o.ar>.25?"#ffb020":"#ff5a4d";const m=e.lastElementChild;p(m,o.mais||"");m.style.display=o.mais?"block":"none"}
 async function exMerg139(f){const O=exS139();if(O.vi||!O.g)return;if(O.g.st===4){f();return}O.vi=1;const g=O.g.g;O.nm="Mergulho";exTela139("Preparando o equipamento",.15);let k=.15;const t=setInterval(()=>exTela139("Descendo até o recife",k=Math.min(.95,k+.04)),160);try{const c0=O.g.C;c0.revela=1;if(Lk.camW)Lk.camW.layers.enable(5);const b=await O.g.mergulha();c0.revela=0;if(b&&O.g.g===g)f();else toast("ex139","Mergulho"," · Não foi possível abrir agora. Tente de novo.","#ffb020")}finally{clearInterval(t);if(O.g)O.g.C.revela=0;if(Lk.camW)Lk.camW.layers.disable(5);exTela139(null);O.vi=0}}
 function exAlc139(){const a0=exA139();if(!a0||!Bt.on||Bt.mode!=="walk")return null;const[x,z]=exLoc139(...at(Bt.lat,Bt.lon));if(Math.hypot(x,z)>9e3)return null;const r=a0.acoes(x,z);return r&&r.length?r:null}
-function exFim139(){const O=exS139();if(xA)xA.presence({xb:null}).catch(()=>{});exAgua139(null,null);exHud139(null);if(O.g)O.g.solta(1);exTela139(null)}
+function exFim139(){const O=exS139();if(xA)xA.presence({xb:null,xp:null}).catch(()=>{});exAgua139(null,null);exHud139(null);if(O.g)O.g.solta(1);exTela139(null)}
 function exMus139(){const a0=exA139();return a0&&a0.musica&&Bt.on&&Bt.mode==="walk"?a0.musica():0}
 function exPainel139(c0){
 const K=exPainel139;if(K.e){K.e.remove();K.e=null;return}
@@ -4551,6 +4551,56 @@ e.append(f("Arranque","bo",92,"Nadar mais forte"),f("Descer","dn",74,"Descer"),f
 if(K.t!==1){K.t=1;K.k.clear();K.e.style.display=innerWidth<1100||matchMedia("(pointer:coarse)").matches?"flex":"none"}
 a0.E.vt=(K.k.has("up")?1:0)-(K.k.has("dn")?1:0);a0.E.tu=K.k.has("bo")
 }
+var TXT144={AIMING_CAST:["segure Vara e solte para arremessar","toque em Vara para soltar o jig","encaixe no porta-vara e navegue de 5 a 10 nós"],CAST_IN_FLIGHT:"isca no ar",STRIKE_HOOKSET:"FISGUE AGORA!",LANDING_TRANSOM:"no costado: escolha o que fazer",LINE_BROKEN_OR_LOST:"trocando a isca…"};
+var FAS144={REST:"descansando: recolha!",BURST_RUN:"correndo",DEEP_DIVE_REEF_RUN:"mergulhando para o recife",LATERAL_SWEEP:"correndo de lado",HEADSHAKE:"cabeçadas: mantenha a linha esticada",SURFACE_BREACH:"vai saltar!",TIRED:"entregue: traga para a popa"};
+function exPesca144(o){
+const K=exPesca144,vp=R("#vp")||document.body;
+if(!o||!Bt.on||exPainel139.e){if(K.e)K.e.style.display="none";if(K.b)K.b.style.display="none";exTec144(null);K.v=0;if(!o){K.e&&K.e.remove();K.b&&K.b.remove();K.e=K.b=null}return}
+const p=(k,t)=>{if(k.textContent!==t)k.textContent=t},cor=(k,c)=>{if(k.c9!==c){k.c9=c;k.style.background=c}},m=v=>String(v).replace(".",",");
+if(!K.e){const e=K.e=document.createElement("div");e.id="ex144h";e.setAttribute("role","status");e.style.cssText="position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:21;pointer-events:none;background:rgba(3,22,32,.80);border:1px solid rgba(120,220,235,.35);border-radius:14px;padding:7px 14px 9px;color:#e6fbff;font:600 13px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;width:min(400px,56vw);box-sizing:border-box";
+e.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:15px"></b><span style="color:#bfeef5"></span></div><div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px;white-space:nowrap"><span></span><span></span><span></span><span></span></div><div style="display:flex;gap:8px;align-items:center;margin-top:5px"><span style="width:52px;font-size:12px;color:#bfeef5"></span><div style="position:relative;flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden"><i style="display:block;height:100%;width:0"></i><u style="position:absolute;top:0;bottom:0;width:2px;background:#fff"></u></div></div><div style="display:none;gap:8px;align-items:center;margin-top:4px"><span style="width:52px;font-size:12px;color:#bfeef5">Fôlego</span><div style="flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden"><i style="display:block;height:100%;width:100%;background:#4fc3ff"></i></div></div><canvas width="256" height="96" style="display:none;width:100%;height:70px;margin-top:6px;border-radius:8px"></canvas><div style="margin-top:4px;font-weight:700;min-height:17px"></div><div style="display:none;margin-top:2px;color:#ffcf9e"></div>';vp.appendChild(e);
+const D=e.children;K.t=D[0].children[0];K.s=D[0].children[1];K.n=[...D[1].children];K.r1=D[1];K.r2=D[2];K.bl=D[2].children[0];K.bi=D[2].querySelector("i");K.bu=D[2].querySelector("u");K.f=D[3];K.fi=D[3].querySelector("i");K.cv=D[4];K.cx=K.cv.getContext("2d");K.a=D[5];K.co=D[6]}
+K.e.style.display="block";
+const L=o.trollingRods.map(q=>(q.slot==="PORT"?"Bombordo":"Boreste")+": "+(q.fish?"PEIXE! "+q.lineOutM+" m · "+q.tensionPct+"%":q.state==="LINE_BROKEN_OR_LOST"?"linha perdida":q.lineOutM+" m na água"));p(K.co,L.join("  ·  "));K.co.style.display=L.length?"block":"none";
+const v=o.vara?"flex":"none";K.r1.style.display=v;K.r2.style.display=v;
+if(!o.vara){p(K.t,"Corrico");p(K.s,Math.round((exA139()||{F:{kt:0}}).F.kt)+" nós");K.f.style.display="none";K.cv.style.display="none";const f=o.trollingRods.some(q=>q.fish);p(K.a,f?"Corra para a popa e pegue a vara!":"melhor entre 5 e 10 nós");K.a.style.color=f?"#ff9a7a":"#d7f1fa";K.k9="";exTec144(null);if(K.b)K.b.style.display="none";return}
+const c=o.cartao,st=o.state;p(K.t,c?c.n:o.nome);p(K.s,c?c.ci:o.treino?"treino sem anzol":st==="FIGHTING_FISH"?o.peixe:"");
+if(c){p(K.n[0],m(c.kg)+" kg");p(K.n[1],c.cm+" cm");p(K.n[2],c.tec);p(K.n[3],c.local);K.r2.style.display="none";K.f.style.display="none";K.cv.style.display="none";p(K.a,(c.rec?"Seu recorde! ":"")+"+"+c.xp+" XP. "+c.nota);K.a.style.color="#ffe08a"}
+else{p(K.n[0],"Linha "+o.lineOutM+" m");p(K.n[1],o.t===0?"":"Isca "+m(o.lureDepthM)+" m");p(K.n[2],"Fundo "+o.seabedDepthM+" m");p(K.n[3],"Freio "+o.dragPct+"% · "+o.dragKg+" kg");
+const cg=o.carga>0,x=cg?o.carga*100:st==="WORKING_LURE"?(o.atra||0)*100:o.tensionPct;p(K.bl,cg?"Força":st==="WORKING_LURE"?"Atração":"Tensão");K.bi.style.width=Math.min(100,x)+"%";cor(K.bi,cg||st==="WORKING_LURE"?"#4fc3ff":x>85?"#ff5a4d":x>62?"#ffb020":"#39d98a");K.bu.style.display=cg||st==="WORKING_LURE"?"none":"block";K.bu.style.left=Math.min(99,o.dragPct)+"%";
+K.f.style.display=st==="FIGHTING_FISH"?"flex":"none";K.fi.style.width=(o.fishStaminaPct||0)+"%";
+const so=!!o.sonar;K.cv.style.display=so?"block":"none";if(so){K.cx.drawImage(o.sonar,0,0,256,192,0,0,256,96)}
+let a="",k="#d7f1fa";if(st==="FIGHTING_FISH"){a=FAS144[o.fase]||"";if(o.canta)a="A carretilha está cantando: "+a;if(o.folga){a="Linha frouxa! Recolha já.";k="#ffb020"}if(o.linPct>.85){a="A linha está acabando! Siga o peixe com o barco ou aperte o freio.";k="#ffb020"}if(o.raspa){a=o.raspa===2?"Linha raspando no casco! Vá para o outro lado.":"Linha raspando no recife! Puxe para cima.";k="#ff8a5a"}if(o.tan){a="Tubarão chegando! Recolha rápido.";k="#ff8a5a"}if(o.tensionPct>85){a="TENSÃO CRÍTICA: alivie o freio!";k="#ff7a6a"}}
+else if(st==="WORKING_LURE")a=o.t===0?"toques de Vara a cada segundo chamam peixe":o.t===1?(o.solto?"jig descendo…":"toque e recolha no ritmo; Soltar desce de novo"):"encaixe no porta-vara e navegue de 5 a 10 nós";else{const q=TXT144[st];a=Array.isArray(q)?q[o.t]:q||"";if(st==="STRIKE_HOOKSET")k="#ffe08a"}
+p(K.a,a);if(K.k9!==k){K.k9=k;K.a.style.color=k}}
+if(c)K.k9="";
+exTec144(o)}
+function exTec144(o){
+const K=exTec144,H=exPesca144;K.o=o;if(!o){if(K.v){K.v=0;const a=exA139();if(a&&a.pesca)for(const k of["rec","act","solta"])a.pesca.tecla(k,0)}return}K.v=1;
+const f=(k,on)=>{const a=exA139();if(!a||!a.pesca)return;if(k==="mais"||k==="menos"){if(on)a.pesca.freio(k==="mais"?.05:-.05)}else a.pesca.tecla(k,on?1:0)};
+if(!K.s){K.s=1;const M={" ":"act",r:"rec",f:"solta",x:"mais",z:"menos"},q=(e,on)=>{const k=M[e.key.toLowerCase()],g=e.target;if(!k||!K.o||e.ctrlKey||e.metaKey||e.altKey||g&&/^(INPUT|SELECT|TEXTAREA)$/.test(g.tagName))return;e.preventDefault();e.stopImmediatePropagation();if(on&&e.repeat&&k.length===3)return;f(k,on)};addEventListener("keydown",e=>q(e,1),true);addEventListener("keyup",e=>q(e,0),true);addEventListener("blur",()=>{for(const k of["rec","act","solta"])f(k,0)})}
+if(!H.b){const e=H.b=document.createElement("div");e.id="ex144b";e.style.cssText="position:absolute;right:calc(152px + env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:22;display:none;flex-direction:column;gap:8px;align-items:flex-end;touch-action:none;user-select:none;-webkit-user-select:none";
+const b=(t,k,w,h,a)=>{const q=document.createElement("button");q.type="button";q.textContent=t;q.setAttribute("aria-label",a);q.style.cssText="height:"+h+"px;width:"+w+"px;border-radius:"+h/2+"px;border:1px solid rgba(150,225,240,.5);background:rgba(6,44,60,.80);color:#eafcff;font:700 14px/1 Inter,system-ui,sans-serif;touch-action:none;-webkit-touch-callout:none";const v=on=>{f(k,on);q.style.background=on?"rgba(28,130,160,.92)":"rgba(6,44,60,.80)"};q.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();try{q.setPointerCapture(e.pointerId)}catch(x){}v(1)});for(const n of["pointerup","pointercancel","lostpointercapture"])q.addEventListener(n,()=>v(0));for(const n of["touchstart","mousedown","click","contextmenu"])q.addEventListener(n,e=>{e.stopPropagation();if(n==="contextmenu")e.preventDefault()});return q};
+const l=()=>{const d=document.createElement("div");d.style.cssText="display:flex;gap:8px;align-items:center";e.appendChild(d);return d},A=l(),B=l();K.so=b("Soltar","solta",76,44,"Soltar ou travar a linha");A.append(K.so,b("Freio −","menos",76,44,"Afrouxar o freio"),b("Freio +","mais",76,44,"Apertar o freio"));K.ac=b("Vara","act",112,58,"Vara: arremessar, tocar, fisgar ou bombear");B.append(b("Recolher","rec",96,58,"Recolher a linha"),K.ac);(R("#vp")||document.body).appendChild(e)}
+const mo=innerWidth<1100||matchMedia("(pointer:coarse)").matches;H.b.style.display=mo&&!o.cartao?"flex":"none";
+const t=o.state==="STRIKE_HOOKSET"?"FISGAR!":o.state==="FIGHTING_FISH"?"Bombear":o.state==="AIMING_CAST"?o.t===0?"Arremessar":"Soltar isca":o.state==="WORKING_LURE"?"Toque":"Vara";if(K.ac.textContent!==t)K.ac.textContent=t;const s=o.t===1&&o.state==="WORKING_LURE"?"block":"none";if(K.so.style.display!==s)K.so.style.display=s;const w=o.solto?"Travar":"Soltar";if(K.so.textContent!==w)K.so.textContent=w}
+function exBra144(g,r){const k=g&&g.userData&&g.userData.av;if(!k||!r)return;const e=C((r.el||.6)-.6,-.5,1.2);k.arms[0].p.rotation.set(.85+e*.55,0,.16);k.arms[1].p.rotation.set(.70+e*.55,0,-.20);k.arms[0].e.rotation.set(.62,0,0);k.arms[1].e.rotation.set(1.05,0,0)}
+{const w0=exSen139;exSen139=function(Z){w0(Z);const a0=exA139();if(a0&&a0.pesca&&Z.k139&&Z.av)exBra144(Z.av,a0.pesca.segura(String(Z.k139)))}}
+{const w0=selfAv39;selfAv39=function(a,b,c){w0(a,b,c);const a0=exA139();if(a0&&a0.pesca&&a0.pesca.mao>=0&&a0.E.m==="bordo")exBra144(Bt.self,a0.pesca.R[a0.pesca.mao])}}
+{const w0=exDeb139;exDeb139=function(){w0();if(window.__fishingDebug||!exDbg139())return;const p=()=>{const a=exA139();return a&&a.pesca},r9=()=>Lk.r.info,mc=n=>{const g=exS139().g;if(g&&g.marco)g.marco(n)};window.__fishingDebug={forceStrike:k=>p()&&p().forca(k||"F01"),setTechnique:t=>{const q=p();if(!q)return false;const i={POPPING:0,JIGGING:1,VERTICAL_JIGGING:1,TROLLING:2}[t];if(i===undefined)return false;q.guarda();q.pega(i);return true},setDrag:v=>{const q=p();if(q&&q.mao>=0)q.R[q.mao].drag=C(v>1?v/100:+v,.1,1)},marco:mc,dumpStats:()=>{const q=p(),r=r9();return{draws:r.render.calls,tri:r.render.triangles,prog:r.programs.length,geo:r.memory.geometries,tex:r.memory.textures,pesca:q&&q.debug()}}}}}
+function ilh144(la,lo,h){
+const K=ilh144.m;if(!K)return h;
+const x=i(lo-K.lo)*K.kx,z=(K.la-la)*111195;if(x>4950||x<-4950||z>4950||z<-4950)return h;
+const c=K.M.costa(x,z);return c>-8?h:c<-60?0:h*(c+60)/52;
+}
+function ili144(){
+const K=ili144,a0=exA139();if(K.a===a0)return;K.a=a0;
+if(!a0||!a0.M||!a0.M.costa){ilh144.m=null;return}
+const l=exS139().g.l;ilh144.m={la:l.la,lo:l.lo,kx:111195*Math.cos(l.la*w),M:a0.M};
+const M=mu112(),d=m=>{const u=m&&m.userData;if(!u||!u.ok)return;const t=180/Math.pow(2,u.z)+.05;if(Math.abs(i(u.lon-l.lo))<t&&Math.abs(u.lat-l.la)<t)u.suja=1};
+M.atual.forEach(d);if(M.prox)M.prox.forEach(d);
+}
+{const w0=exUI143;exUI143=function(){w0.apply(null,arguments);ili144()}}
 function cf112(){
 const K=cf112;if(K.o)return K.o;
 const o=K.o={
@@ -4897,6 +4947,7 @@ if(!q||!q.h)continue;
 q.uso=K.n=(K.n||0)+1;r=hi112(z,gx*256,gy*256);if(r===r)break;
 }
 if(r!==r)return null;
+if(r>0&&ilh144.m)r=ilh144(la,lo,r);
 const L=per112(la,lo);
 return L?acha112(L,la,lo,r,0):r;
 }
@@ -4996,6 +5047,7 @@ const gy=(y+(q-1)/n)*k,la=L?la112(y+(q-1)/n,z):0;
 for(let p=0;p<W;p++){
 let h=falta===2?0:hi112(dz,(x+(p-1)/n)*k,gy);
 if(h!==h)h=0;
+if(h>0&&cel<700&&ilh144.m)h=ilh144(la112(y+(q-1)/n,z),lo0+t*(p-1)/n,h);
 const h0=h;
 if(L)h=acha112(L,la,lo0+t*(p-1)/n,h,cel);
 Ma[q*W+p]=h0===0&&h===0&&falta!==2?1:0;

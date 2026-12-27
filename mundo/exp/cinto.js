@@ -9,7 +9,7 @@ export function caixa(o){const[x,y,z,w,h,d]=COOL,B=[.93,.935,.92],G=[.80,.90,.96
   o.q("c",[x-w/2+.06,y+h-.17,z+d/2-.06],[x+w/2-.06,y+h-.17,z+d/2-.06],[x+w/2-.06,y+h-.17,z-d/2+.06],[x-w/2+.06,y+h-.17,z-d/2+.06],G);for(let i=0;i<16;i++)o.cx3("c",x-w/2+.12+(i*37%23)/23*(w-.24),y+h-.18,z-d/2+.11+(i*53%17)/17*(d-.22),.07,.035+(i%3)*.012,.06,[.86,.94,.99],{sombra:0});
   for(const s of[-1,1]){o.cx3("c",x+s*.36,y+h-.13,z-d/2-.012,.08,.12,.03,[.14,.15,.17],{sombra:0});o.tub("c",[[x+s*(w/2+.012),y+.27,z-.10],[x+s*(w/2+.04),y+.22,z-.06],[x+s*(w/2+.04),y+.22,z+.06],[x+s*(w/2+.012),y+.27,z+.10]],.014,5,[.14,.15,.17])}}
 export function cinto(C,c){
-  const T=C.T,I=c.iate,D=()=>c.D,NP=14,raiz=new T.Group,lixo=[];raiz.name="expCooler";I.raiz.add(raiz);const[cx,cy,cz,cw,ch,cd]=COOL;
+  const T=C.T,I=c.iate,D=()=>c.D,NP=18,raiz=new T.Group,lixo=[];raiz.name="expCooler";I.raiz.add(raiz);const[cx,cy,cz,cw,ch,cd]=COOL;
   const o=new Obra;o.alm("c",0,0,-cd/2,cw+.02,.075,cd+.02,.035,[.95,.955,.94]);o.cx3("c",0,.07,-cd/2,cw-.24,.012,cd-.14,[.80,.83,.84],{sombra:0});const g0=junta(C,o,[.55,.62]),tampa=new T.Mesh(g0,I.mt);tampa.name="iateCoolerTampa";tampa.position.set(cx,cy+ch,cz+cd/2);raiz.add(tampa);lixo.push(g0);
   /* peixe de convés: corpo, nadadeiras e olho, 1 m de comprimento, cabeça em -z */
   const p=new Obra,S=[[-.5,.006,.0,-.01],[-.44,.03,.05,-.045],[-.32,.055,.10,-.09],[-.1,.06,.125,-.12],[.12,.04,.08,-.08],[.3,.015,.025,-.025],[.36,.01,.018,-.018]],E=(s,k)=>{const t=k/8*Math.PI*2,q=Math.cos(t),m=q>0?s[2]:-s[3];return[Math.sin(t)*s[1],q*m,s[0]]};
@@ -33,6 +33,9 @@ export function cinto(C,c){
   z.iceFio=()=>{if(z.ica||!z.fio.length)return;let k=0;for(let i=1;i<z.fio.length;i++)if(z.fio[i][1]>z.fio[k][1])k=i;const q=z.fio.splice(k,1)[0];z.ica={q,f:1,t:0,deck:1};c.toca("chave")};
   z.baixa=()=>{const h=z.ica;if(!h||h.f!==3)return;if(soma(gelo)+h.q[1]>GELO||gelo.length>=60){C.aviso("Não cabe no cooler","ele leva até "+GELO+" kg. Devolva ao mar ou esvazie primeiro.","#ffb020");return}h.f=4;h.t=0;z.al=1;z.fecha=0;c.toca("porta")};
   z.devolve=()=>{const h=z.ica;if(!h||h.f!==3)return;h.f=6;h.t=0;c.toca("chave")};
+  /* da vara: direto para o gelo (0) ou pelo guincho (1). O peixe vem encostado na plataforma */
+  z.recebe=(k,kg,ic)=>{if(z.ica){C.aviso("Guincho ocupado","guarde o peixe que está pendurado primeiro.","#ffb020");return false}if(ic){if(kg>GUINCHO){C.aviso("Pesado demais para o guincho","ele aguenta "+GUINCHO+" kg. Fotografe e solte.","#ffb020");return false}z.ica={q:[k,kg],f:0,t:0};c.toca("chave");C.aviso("Içando","o guincho está subindo "+ESP[k].n+".","#7fe3ff");return true}
+    if(soma(gelo)+kg>GELO||gelo.length>=60){C.aviso("Cooler cheio","ele leva até "+GELO+" kg.","#ffb020");return false}gelo.push([k,kg]);guarda();z.al=1;z.fecha=performance.now()+6e3;c.toca("porta");C.aviso("No gelo",ESP[k].n+" · "+nu(kg)+" kg. Total no cooler: "+gelo.length+" · "+nu(soma(gelo))+" kg.","#39d98a");return true};
   z.solta=()=>{const q=z.mao;if(!q)return;z.mao=null;C.aviso("Peixe solto",ESP[q[0]].n+" voltou para o recife.","#7fe3ff")};
   /* carga no nado: até 40% mais lento com 45 kg */
   z.lastro=()=>1-.4*Math.min(1,(z.total()+(z.mao?z.mao[1]:0))/45);
@@ -61,5 +64,5 @@ export function cinto(C,c){
     if(z.ab>.02)for(let k=0;k<Math.min(8,gelo.length);k++){const q=gelo[gelo.length-1-k];const g=q[1]>25;P(ESP[q[0]],q[1],g?cx:cx-.17+(k%2)*.34+(k%3-1)*.03,cy+ch-(g?.055:.10)+(k>>2)*.03,cz+ZG[(k>>1)%4],1.5708+(k%2?3.1416:0)+(k*37%10-5)*.02,0,g?.94:.62)}
     if(z.ica&&z.ica.f>0){const q=z.ica.q,e=ESP[q[0]],l=Math.min(2.45,e.t*tam(e,q[1]));P(e,q[1],G9.x,G9.y-.18-l*.5,G9.z,G9.a+.6+Math.sin(z.ica.t*.7)*.12,1.52,2.45)}
     const m=c.E&&c.E.m;if(m==="bordo"&&z.fio.length){const p=c.E.p,a=c.E.cor||0;for(let k=0;k<z.fio.length;k++){const q=z.fio[k],e=ESP[q[0]],l=Math.min(1.1,e.t*tam(e,q[1])),la=k%2?1:-1,r=.27+(k>>1)*.05,tz=.02+(k>>1)*.10;P(e,q[1],p.x+Math.cos(a)*la*r+Math.sin(a)*tz,p.y+.98-l*.5,p.z-Math.sin(a)*la*r+Math.cos(a)*tz,a+la*.4,1.45,1.1)}}
-    kp.count=C.revela?NP:n;kp.visible=n>0||!!C.revela;if(n){kp.instanceMatrix.needsUpdate=true;kp.instanceColor.needsUpdate=true}};
+    if(c.pesca)c.pesca.desenha(P);kp.count=C.revela?NP:n;kp.visible=n>0||!!C.revela;if(n){kp.instanceMatrix.needsUpdate=true;kp.instanceColor.needsUpdate=true}};
   z.dispose=()=>{for(const q of lixo)q.dispose();if(raiz.parent)raiz.parent.remove(raiz);c.cinto=null;c.leva=null};void poe;void peso;return z}

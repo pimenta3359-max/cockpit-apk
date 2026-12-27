@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V143';
+  var FS_VER = 'V144';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -61,7 +61,20 @@
   function errMsg(e) { return ERR[e && e.code] || ('Não deu certo (' + ((e && (e.code || e.message)) || 'erro') + ').'); }
 
   /* ---------- diário de bordo ---------- */
-  function localLog(u) { return LS.get(logKey(u), []); }
+  /* voos gravados antes da V143 somavam a velocidade acelerada: cada um vale no máximo o tempo que passou no relógio */
+  function justo(list) {
+    var L = list.slice().sort(function (a, b) { return a.t0 - b.t0; });
+    return L.map(function (e, i) {
+      var r = e.rep, n = L[i + 1], m = ((n ? n.t0 : Date.now()) - e.t0) / 1000, s = function (a, b) { return a && b && b > a ? (b - a) / 1000 : Infinity; };
+      if (n && m < 60) m = Infinity;
+      var blk = Math.min(e.blk || 0, m, r ? s(e.t0, r.inn) : Infinity), air = Math.min(e.air || 0, blk, r ? s(r.off, r.on || r.inn) : Infinity);
+      if (blk >= (e.blk || 0) - 5 && air >= (e.air || 0) - 5) return e;
+      var o = Object.assign({}, e, { air: Math.round(air), blk: Math.round(blk) });
+      if (r) o.rep = Object.assign({}, r, { sT: Math.round(Math.min(r.sT || 0, s(r.out, r.off))), sE: Math.round(Math.min(r.sE || 0, s(r.off, r.on))), sI: Math.round(Math.min(r.sI || 0, s(r.on, r.inn))) });
+      return o;
+    }).reverse();
+  }
+  function localLog(u) { return justo(LS.get(logKey(u), [])); }
   function saveLocal(list, u) { list.sort(function (a, b) { return b.t0 - a.t0; }); LS.set(logKey(u), list.slice(0, 1000)); }
   function upload(e, u) {
     if (!FA || !me || me.isAnonymous) return Promise.resolve(false);
@@ -250,7 +263,7 @@
       cur = { t0: now, ac: acType(f), role: H.seat(), flt: f, dep: st.gnd ? nearApt(st) : 'em voo', arr: null, air: 0, blk: 0, ldg: 0, wasAir: !st.gnd };
       cur.r = repStart(H, st, cfg, now);
     }
-    if (cur && cur.r) repTick(cur, H, st, cfg, last, now, dt * rate);
+    if (cur && cur.r) repTick(cur, H, st, cfg, last, now, dt);
     if (cur) {
       cur.blk += dt;
       if (!st.gnd) { cur.air += dt; cur.wasAir = true; }
@@ -531,7 +544,7 @@
     if (a === 'signup' || a === 'signin') { if (p) p.remove(); return showAuth(a); }
     if (a === 'nick') { if (p) p.remove(); return showNick(); }
     if (a === 'copyid') { var m0 = $('.fh-msg', p); (navigator.clipboard ? navigator.clipboard.writeText(me.uid) : Promise.reject()).then(function () { m0.className = 'fh-msg fh-ok'; m0.textContent = 'ID copiado.'; }, function () { m0.className = 'fh-msg'; m0.textContent = 'Segure o dedo no ID para copiar.'; }); return; }
-    if (a === 'admin') return window.__fsAdmin && window.__fsAdmin.open(pane, { esc: esc, hm: hm, $: $, FA: FA, MODE: MODE, nick: nick });
+    if (a === 'admin') return window.__fsAdmin && window.__fsAdmin.open(pane, { esc: esc, hm: hm, $: $, FA: FA, MODE: MODE, nick: nick, justo: justo });
     if (a === 'logout') { FA.auth.signOut().then(function () { location.reload(); }); return; }
     if (a === 'reset' || a === 'pwreset') {
       var form = p && $('form', p), email = a === 'pwreset' ? me.email : form && form.e.value.trim(), msg = $('.fh-msg', p);

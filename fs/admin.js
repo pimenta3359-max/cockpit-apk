@@ -198,7 +198,7 @@
         return '<p class="fh-muted">Carregando diários…</p>';
       }
       if (st.open) {
-        var pl = st.pilots[st.open] || {}, ent = Object.keys(pl.log || {}).map(function (k) { return pl.log[k]; }).sort(function (a, b) { return b.t0 - a.t0; });
+        var pl = st.pilots[st.open] || {}, ent = U.justo(Object.keys(pl.log || {}).map(function (k) { return pl.log[k]; })).sort(function (a, b) { return b.t0 - a.t0; });
         return '<button class="fh-link" data-fa="logs-back">← Todos os pilotos</button><h3 class="fa-h">' + U.esc(pl.name || nameOf(st.open)) + '</h3>' +
           (ent.length ? '<div style="overflow:auto"><table><thead><tr><th>Data</th><th>Avião</th><th>Rota</th><th>Voo</th><th>Pousos</th><th></th></tr></thead><tbody>' + ent.map(function (e) {
             return '<tr><td>' + new Date(e.t0).toLocaleDateString('pt-BR') + '</td><td>' + U.esc(e.ac) + '</td><td>' + U.esc(e.dep) + ' → ' + U.esc(e.arr) + '</td><td>' + U.hm(e.air) + '</td><td>' + (e.ldg || 0) + '</td>' +
@@ -209,7 +209,7 @@
       if (!ids.length) return '<p class="fh-muted">Nenhum diário salvo ainda.</p>';
       return '<table><thead><tr><th>Piloto</th><th>Horas</th><th>Voos</th><th></th></tr></thead><tbody>' + ids.map(function (k) {
         var pl = st.pilots[k] || {}, air = 0, n = 0;
-        Object.keys(pl.log || {}).forEach(function (i) { var e = pl.log[i]; if (e.role !== 'P') { air += e.air || 0; n++; } });
+        U.justo(Object.keys(pl.log || {}).map(function (i) { return pl.log[i]; })).forEach(function (e) { if (e.role !== 'P') { air += e.air || 0; n++; } });
         return '<tr><td>' + U.esc(pl.name || nameOf(k)) + '</td><td>' + U.hm(air) + '</td><td>' + n + '</td><td><button class="fh-btn" data-fa="log1" data-v="' + U.esc(k) + '">Ver</button></td></tr>';
       }).join('') + '</tbody></table>';
     }
