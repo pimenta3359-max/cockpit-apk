@@ -10,7 +10,9 @@ export class Telas{
   porto(x,z){const w=this.W[this.W.length-1];w.x=x;w.z=z}
   R(){return(this.s=this.s*16807%2147483647)/2147483647}
   tx(t,x,y,s=20,c=COR.tx,a="left",b=600){const g=this.c;g.fillStyle=c;g.font=b+" "+s+"px "+F1;g.textAlign=a;g.fillText(t,x,y)}
-  onde(q){return q==="L"?[0,0]:q==="C"?[512,0]:[0,512]}
+  onde(q){return q==="L"?[0,0]:q==="C"?[512,0]:q==="S"?[512,512]:[0,512]}
+  /* balanças dos três ganchos da popa: o quarto pedaço do desenho, uma faixa para cada */
+  balanca(i,t){const g=this.c,B=this.pe3||(this.pe3=[null,null,null]);B[i]=t;const f=this.quadro("S");B.forEach((t,i)=>{const y=i*170;g.fillStyle="#04120c";g.fillRect(0,y,512,170);if(t){const n=(t[1]+(t[2]?" · "+t[2]:"")).slice(0,34);this.tx(t[0]+" kg",256,y+98,86,"#6bffb0","center",800);this.tx(n,256,y+146,n.length>24?22:n.length>18?28:34,"#ffd98a","center",700)}else this.tx("0,0",256,y+112,72,"#1f5a40","center",800)});f();this.B.tt.needsUpdate=true}
   quadro(q){const g=this.c,[X,Y]=this.onde(q);g.save();g.scale(this.k,this.k);g.translate(X,Y);g.beginPath();g.rect(0,0,512,512);g.clip();g.fillStyle=COR.fd;g.fillRect(0,0,512,512);return()=>{g.restore()}}
   /* chamado a cada quadro; desenha uma tela por vez e só envia ao chip depois da terceira */
   anda(t,F,o){const hz=o.perto?(this.C.leve?6:10):2;if(t-this.t<1/hz&&this.i===0)return;if(this.i===0)this.t=t;const f=[this.carta,this.radar,this.sonda][this.i],q="LCR"[this.i],fim=this.quadro(q);try{f.call(this,F,o)}finally{fim()}if(++this.i>2){this.i=0;this.B.tt.needsUpdate=true}}

@@ -1,4 +1,5 @@
 /* Quem manda no jogador durante a expedição: a pé na vila, andando no iate, no leme ou dentro d'água. */
+import{placar}from"./placar.js";
 import{bote}from"./bote.js";
 import{ancora,FUNDO_MAX}from"./ancora.js";
 import{som}from"./som.js";
@@ -24,7 +25,7 @@ export function bordo(c){
   /* borrifo: pontos que nascem na proa e caem, só na placa */
   const n=C.leve?150:280,P=new Float32Array(n*3),K=new Float32Array(n);let s=77;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<n;i++){P[i*3]=R();P[i*3+1]=R();P[i*3+2]=R();K[i]=i&1?1:-1}
   const g=new T.BufferGeometry;g.setAttribute("position",new T.BufferAttribute(P,3));g.setAttribute("aL",new T.BufferAttribute(K,1));const m=new T.ShaderMaterial({uniforms:{uT:{value:0},uV:{value:0},uH:{value:700},uD:{value:1},uS:{value:new T.Vector4(-1,1,1,0)}},transparent:true,depthWrite:false,vertexShader:"attribute float aL;uniform float uT,uV,uH;uniform vec4 uS;varying float vA;void main(){float t=fract(position.x+uT*(1.1+position.y*.7)),k=clamp((uV-7.)/16.,0.,1.);float z0=mix(-6.,2.,k)+position.z*4.;vec3 p=vec3(aL*(3.9+t*(1.2+3.6*k)*(.5+position.y)),.15+sin(t*3.14)*(.5+1.5*k)*(.35+position.z),z0+t*(3.+uV*.55));vA=(1.-t)*k*.55;if(uS.x>=0.){float a=position.x*6.283,w=.25+.75*position.y,h=(2.2+3.4*position.z)*uS.z;t=uS.x;float y=h*t-4.9*t*t;p=vec3(cos(a)*w*uS.y*(.12+t*1.5),max(y,0.),sin(a)*w*uS.y*(.12+t*1.5));vA=step(0.,y+.02)*(1.-t*.55)*.8;t=t*.5*uS.y;}vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(uH*(1.2+2.4*t)/max(1.,-q.z),1.,70.);}",fragmentShader:"uniform float uD;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.06+.88*uD),vA*smoothstep(1.,.2,d));}"}),sp=new T.Points(g,m);sp.name="iateBorrifo";sp.frustumCulled=false;sp.renderOrder=7;I.raiz.add(sp);
-  cinto(C,c);pesca(C,c,sp);c.bordoFim=()=>{c.pesca.dispose();c.trip.dispose();c.cinto.dispose();B.dispose();AN.dispose();SO.dispose();g.dispose();m.dispose();c.preso=0};
+  placar(C,c);cinto(C,c);pesca(C,c,sp);c.bordoFim=()=>{c.placar.dispose();c.pesca.dispose();c.trip.dispose();c.cinto.dispose();B.dispose();AN.dispose();SO.dispose();g.dispose();m.dispose();c.preso=0};
   /* esteira */
   let tPX=-9,nPX=0;c.toca=k=>SO.toca(k);I.somPorta=(i,v)=>{if(E.m==="bordo")SO.toca(i<2?"correr":"porta")};const Es=W.u.uE.value;let ei=0,ed=0;c.anel=(x,z,s)=>{Es[ei*4]=x;Es[ei*4+1]=z;Es[ei*4+2]=s;Es[ei*4+3]=0;ei=(ei+1)%12};
   c.dono=()=>E.m!==null;
@@ -37,12 +38,13 @@ export function bordo(c){
   c.ajuda=()=>fala("Leme",C.leve?"alavanca esquerda: para cima acelera, para os lados vira. Toque em Telas para carta, radar e âncora virtual.":"W/S manetes, A/D leme, E sai. Botão Telas: carta, radar, piloto automático e âncora virtual.");
   equipe(c);c.noCais=()=>cais();tripula(C,c,c.L,I,I.mt);
   c.assume=()=>{const n=c.noLeme();if(n){fala("Leme",n+" está pilotando agora.");return}const sg=c.segue();c.tomaIate();if(sg&&!F.ma)c.cmd("dp");E.m="leme";E.p={x:-.62,z:-1.3,n:"fly",y:4.15};if(!E.foi){E.foi=1;c.ajuda()}};
-  c.cmd=k=>{const r=()=>{F.dp=0;F.joy=0;F.ap=0;F.alvo=null;F.trava=0;F.freia=0};if(k==="zoom+")Q.zoom=Math.max(0,Q.zoom-1);if(k==="zoom-")Q.zoom=Math.min(Q.RZ.length-1,Q.zoom+1);if(k==="ancora"){c.fundeia();return}if((AN.st||F.trava)&&(k==="leme"||k==="joy"||k==="ir"||k==="dp"&&AN.st||k==="rumo")){presa();return}if(k==="ganho")Q.ganho=Q.ganho>.9?.3:Q.ganho+.2;if(k==="freq")Q.freq^=1;if(k==="wp")Q.wp=(Q.wp+1)%Q.W.length,F.alvo&&(F.alvo=[Q.W[Q.wp].x,Q.W[Q.wp].z]);
-    if(k==="leme"){r()}if(k==="rumo"){const l=F.ap&&!F.alvo;r();if(!l){F.ap=1;F.apsi=F.psi}}if(k==="ir"){const l=F.alvo;r();if(!l){const w=Q.W[Q.wp];F.alvo=[w.x,w.z];F.ap=1}}if(k==="joy"){const l=F.joy;r();if(!l){F.joy=1;F.ma=0}}if(k==="dp"){const l=F.dp;r();if(!l){F.dp=1;F.ma=0;F.dx=F.x+Math.sin(F.psi)*F.u*1.5;F.dz=F.z-Math.cos(F.psi)*F.u*1.5;F.dpsi=F.psi}}
-    if(k==="rumo+"||k==="rumo-"){F.apsi+=(k==="rumo+"?5:-5)*Math.PI/180}if(k==="gira+"||k==="gira-")F.jr=F.jr?0:k==="gira+"?.8:-.8;if(k==="para"){F.ma=0}};
+  /* alavanca de manobra da tela: x para os lados, z para a frente, r gira */
+  const MN=c.man={x:0,z:0,r:0};c.cmd=k=>{const r=()=>{F.dp=0;F.joy=0;F.jl=0;MN.r=0;F.jx=F.jz=F.jr=0;F.ap=0;F.alvo=null;F.trava=0;F.freia=0};if(k==="zoom+")Q.zoom=Math.max(0,Q.zoom-1);if(k==="zoom-")Q.zoom=Math.min(Q.RZ.length-1,Q.zoom+1);if(k==="ancora"){c.fundeia();return}if((AN.st||F.trava)&&(k==="leme"||k==="joy"||k==="ir"||k==="dp"&&AN.st||k==="rumo")){presa();return}if(k==="ganho")Q.ganho=Q.ganho>.9?.3:Q.ganho+.2;if(k==="freq")Q.freq^=1;if(k==="wp")Q.wp=(Q.wp+1)%Q.W.length,F.alvo&&(F.alvo=[Q.W[Q.wp].x,Q.W[Q.wp].z]);
+    if(k==="leme"){r()}if(k==="rumo"){const l=F.ap&&!F.alvo;r();if(!l){F.ap=1;F.apsi=F.psi}}if(k==="ir"){const l=F.alvo;r();if(!l){const w=Q.W[Q.wp];F.alvo=[w.x,w.z];F.ap=1}}if(k==="joy"){const l=F.joy;r();if(!l){F.joy=1;F.jl=1;F.ma=0;F.dpsi=F.psi}}if(k==="dp"){const l=F.dp;r();if(!l){F.dp=1;F.ma=0;F.dx=F.x+Math.sin(F.psi)*F.u*1.5;F.dz=F.z-Math.cos(F.psi)*F.u*1.5;F.dpsi=F.psi}}
+    if(k==="rumo+"||k==="rumo-"){F.apsi+=(k==="rumo+"?5:-5)*Math.PI/180}if(k==="gira+"||k==="gira-")MN.r=MN.r?0:k==="gira+"?.55:-.55;if(k==="para"){F.ma=0}};
   /* âncora: desce com a corrente quando o fundo alcança; em água muito funda só os motores seguram a posição */
   const presa=()=>{const n=performance.now();if(n<(E.tp9||0))return;E.tp9=n+6e3;AN.st?fala("Âncora no fundo","recolha a âncora antes de navegar."):fala("Posição travada","toque em Soltar posição antes de navegar.")};
-  const segura=()=>{F.joy=0;F.ap=0;F.alvo=null;F.dp=1;F.ma=0;F.dpsi=F.psi};
+  const segura=()=>{F.joy=0;F.jl=0;F.ap=0;F.alvo=null;F.dp=1;F.ma=0;F.dpsi=F.psi};
   c.fundeia=()=>{if(c.segue()&&E.m!=="leme"){fala("Âncora","só quem está no leme pode mexer nela.")}else if(AN.st===3){AN.lanca()}else if(AN.st){AN.sobe();E.ac=performance.now()+4200;fala("Recolhendo a âncora","o guincho está puxando "+Math.round(AN.L)+" m de corrente.")}
     else if(F.trava||F.freia){F.trava=F.freia=0;fala("Posição solta","barco livre para navegar.")}
     else if(F.kt>1.8){segura();F.dx=F.x+Math.sin(F.psi)*F.u*3;F.dz=F.z-Math.cos(F.psi)*F.u*3;F.freia=1;fala("Âncora","freando o barco; ela desce sozinha quando ele parar.")}
@@ -69,15 +71,17 @@ export function bordo(c){
   /* barcos: a física anda no começo do quadro, antes da câmera, com um relógio alisado; assim quem está a bordo, a câmera e o casco usam a mesma posição */
   let tr=0,ts=0,dl=1/40,ja=0;const pe=(x,y,z,o)=>mun(x,y,z,o);
   c.barcos=()=>{const t=performance.now()/1e3,d=t-tr;tr=t;if(d>.2||d<=0){ts=t;dl=1/40}else{dl+=(d-dl)*.12;ts+=Math.max(.001,Math.min(.12,dl+(t-ts-dl)*.08))}const dt=d<=0?0:d>.2?.03:Math.min(.12,ts-(c.ts||ts));c.ts=ts;c.dtb=dt;M.tempo(ts%86400);
-    const db=Math.hypot(c.cam[0]-F.x,c.cam[2]-F.z);c.redeQ(c.q0||(c.q0={eu:1}),dt);if(db<900||c.preso)F.anda(dt);const r=I.raiz;r.position.set(F.x,F.y,F.z);r.rotation.set(F.pit,-F.psi,-F.rol,"YXZ");E.sp+=((E.pd?-1.15:0)-E.sp)*Math.min(1,dt*.9);I.platY=E.sp;I.moveP();
+    if(F.joy&&(E.m!=="leme"||performance.now()-c.tm>1500))F.jx=F.jz=F.jr=MN.x=MN.z=MN.r=0;const db=Math.hypot(c.cam[0]-F.x,c.cam[2]-F.z);c.redeQ(c.q0||(c.q0={eu:1}),dt);if(db<900||c.preso)F.anda(dt);const r=I.raiz;r.position.set(F.x,F.y,F.z);r.rotation.set(F.pit,-F.psi,-F.rol,"YXZ");E.sp+=((E.pd?-1.15:0)-E.sp)*Math.min(1,dt*.9);I.platY=E.sp;I.moveP();
     if(B.lanca){B.k=cl(B.k+B.lanca*dt*.3,0,1);if(B.k>=1){B.lanca=0;B.solto=1;B.am=1;B.u=0}if(B.k<=0){B.lanca=0;I.bote(1);E.pd=0}}
     if(!B.solto){const t=B.k,z=10.42+(15.2-10.42)*su(t),q=pe(0,.5+I.platY+.23,z,E.w3||(E.w3={}));const on2=M.onda(q.x,q.z,1);B.x=q.x;B.z=q.z;B.y=t>.55?Math.max(on2+.06,q.y-(t-.55)*2.4):q.y;B.psi=F.psi+Math.PI/2*(1+su((t-.45)*2));B.pit=t<.6?0:B.pit;B.rol=t<.6?F.pit*(1-t):B.rol;if(!t){B.pit=-F.rol;B.rol=F.pit}}
     else{if(B.am&&E.m!=="bote"&&!c.segueBote()){const q=pe(0,0,15.2,E.w3||(E.w3={})),k=Math.min(1,dt*1.5);B.x+=(q.x-B.x)*k;B.z+=(q.z-B.z)*k;B.psi+=dif(F.psi+Math.PI,B.psi)*k}B.anda(dt,E.m==="bote"||!!c.noMotor())}
     B.poe();if(F.freia&&F.kt<1){F.freia=0;c.fundeia()}AN.passo(dt,anAo);ja=1};
   /* comandos: A para a frente, Z para a direita */
-  c.move=(A,Z,l,Bt)=>{Bt0=Bt;c.barcos();
+  c.move=(A,Z,l,Bt)=>{Bt0=Bt;const at=MN.r||Math.abs(MN.x)>.05||Math.abs(MN.z)>.05;c.tm=performance.now();c.barcos();
     if(E.m==="bote"){if(!E.pas){B.ma+=(cl(A,-.4,1)-B.ma)*Math.min(1,l*2.5);B.le+=(Z-B.le)*Math.min(1,l*5)}Bt.yaw-=dif(B.psi,E.psi);Bt.by=-B.psi;Bt.spd=0;E.psi=B.psi;C.vai(B.x,B.z);return}
-    if(E.m==="leme"&&c.trip.preso){if(Math.abs(A)>.25)c.trip.solta();F.leme=0;F.ma=0}else if(E.m==="leme"&&(AN.st||F.trava||F.freia)){if(Math.abs(A)>.25&&AN.st!==3&&!F.freia)presa();F.leme=0;F.ma=0}else if(E.m==="leme"){if(F.joy){F.jz=A;F.jx=Z}else{if(Math.abs(A)>.25){F.ma=cl(F.ma+A*l*.55,-.5,1);if(F.dp&&A>.25){F.dp=0}}if(F.alvo&&Math.abs(Z)>.6){F.alvo=null;F.ap=0}F.leme+=(Z-F.leme)*Math.min(1,l*4)}}
+    if(E.m==="leme"&&F.joy&&at)c.trip.pede=Math.max(c.trip.pede,3);
+    if(E.m==="leme"&&c.trip.preso){if(Math.abs(A)>.25||at)c.trip.solta();F.leme=0;F.ma=0}else if(E.m==="leme"&&(AN.st||F.trava||F.freia)){if((Math.abs(A)>.25||at)&&!F.freia&&(AN.st!==3||at))presa();F.leme=0;F.ma=0}else if(E.m==="leme"){if(at&&!F.joy){F.ap=0;F.alvo=null;F.ma=0;F.leme=0;F.joy=1;F.jl=0;F.dpsi=F.psi}if(F.joy&&!F.jl&&!at&&Math.abs(A)>.3){F.joy=0;F.dp=0;F.jx=F.jz=F.jr=0}
+      if(F.joy){const e=F.jl&&!at;F.jx=e?Z:MN.x;F.jz=e?A:MN.z;F.jr=MN.r||(e||Math.abs(Z)<.12?0:Z*.55)}else{if(Math.abs(A)>.25){F.ma=cl(F.ma+A*l*.55,-.5,1);if(F.dp&&A>.25){F.dp=0}}if(F.alvo&&Math.abs(Z)>.6){F.alvo=null;F.ap=0}F.leme+=(Z-F.leme)*Math.min(1,l*4)}}
     else if(E.m==="bordo"){const v=(Bt.keys.has("shift")||Math.hypot(Bt.joy.x,Bt.joy.y)>.92?3:1.5)*Math.min(1,Math.hypot(A,Z)),y=Bt.yaw+F.psi,k=Math.hypot(A,Z)||1,a=A/k,b=Z/k;if(v>.02){const vr=c.pesca.mao>=0,k6=vr?.55:1,p0=vr?{...E.p}:0;I.passo(E.p,E.p.x+(-Math.sin(y)*a+Math.cos(y)*b)*v*l*k6,E.p.z+(-Math.cos(y)*a-Math.sin(y)*b)*v*l*k6);if(vr&&!c.pesca.pode(E.p))Object.assign(E.p,p0);Bt.lastMove=performance.now();Bt.ph+=v*l/2.4*3.28*Math.PI;Bt.spd=v}else{Bt.spd=0;E.p.y=E.p.n==="plat"?I.py("plat"):E.p.y}}
     else if(E.m==="agua"&&c.nada)c.nada(A,Z,l,Bt);
     if(E.m==="bordo"||E.m==="leme"){Bt.yaw-=dif(F.psi,E.psi);Bt.by=E.m==="leme"?-F.psi:Bt.yaw;const w=mun(E.p.x,E.p.y,E.p.z);C.vai(w.x,w.z)}E.psi=F.psi};

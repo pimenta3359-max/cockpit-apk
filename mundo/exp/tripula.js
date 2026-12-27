@@ -34,7 +34,7 @@ export function tripula(C,c,L,I,mt){
   const fio=(n,x,y,Z,X,Y,Q,r)=>{let dx=X-x,dy=Y-y,dz=Q-Z;const l=Math.hypot(dx,dy,dz)||1e-3;dx/=l;dy/=l;dz/=l;let ax=dz,az=-dx,m=Math.hypot(ax,az);if(m<.02){ax=1;az=0;m=1}ax/=m;az/=m;const bx=dy*az,by=dz*ax-dx*az,bz=-dy*ax,i=n*16;B[i]=ax*r;B[i+1]=0;B[i+2]=az*r;B[i+3]=0;B[i+4]=dx*l;B[i+5]=dy*l;B[i+6]=dz*l;B[i+7]=0;B[i+8]=bx*r;B[i+9]=by*r;B[i+10]=bz*r;B[i+11]=0;B[i+12]=(x+X)/2;B[i+13]=(y+Y)/2;B[i+14]=(Z+Q)/2;B[i+15]=1};
   let rl=0;z.quadro=(q,dt,db,vis,sub)=>{const nw=performance.now();dt=Math.min(.3,Math.max(0,(nw-rl)/1e3));rl=nw;if(C.revela)dt=.02;
     const cais=c.noCais(),qd=loc(rx+ux*LP,rz+uz*LP),dp=Math.hypot(qd[0],qd[1]),seg=c.segue();if(Math.abs(qd[0])>3)sd=qd[0]>0?1:-1;
-    z.pede=Math.max(0,z.pede-dt);if(z.preso&&!seg&&(F.alvo||F.ap||F.joy||AN.st||F.trava))z.solta();
+    z.pede=Math.max(0,z.pede-dt);if(z.preso&&!seg&&(F.alvo||F.ap||F.joy&&!F.dp||AN.st||F.trava))z.solta();
     const amar=cais&&F.kt<.7&&!AN.st&&z.pede<=0&&!(seg&&F.kt>.25),def=dp<(tq?62:46)&&F.kt<9;tq=def?1:0;
     /* longe da vista ou ao abrir: tudo já no lugar */
     const ja=!ini||db>260;if(!ini){ini=1;const m=mao[1],p=casa[1][sd>0?2:0],n=casa[0][sd>0?0:2];m.p.x=p.x;m.p.z=p.z;m.u=p.u;mao[0].p.x=n.x;mao[0].p.z=n.z;mao[0].u=n.u}
