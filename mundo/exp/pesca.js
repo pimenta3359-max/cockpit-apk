@@ -23,7 +23,7 @@ export function pesca(C,c,borrifo){
   z.pode=p=>p.n==="plat"||p.n==="sal"&&p.z>6.05;
   z.pega=i=>{const r=R[i];if(z.mao>=0||r.loc===1)return;const de=r.loc;r.cl=maior();r.dono=1;r.loc=1;z.mao=i;r.az=E.cor||0;r.el=1;if(!de){zera(r);r.st=1;c.toca("clique");const t=TEC[r.t];
       if(proibe())fala("Capitania dos Portos","reserva marinha: pesca com vara proibida em "+S.nome+". Você pode treinar o arremesso, sem anzol.","#ffb020");
-      else fala(t.n+" · "+t.linha,r.t===0?"segure Vara para carregar e solte para arremessar. Depois dê toques: cada estouro na água chama peixe.":r.t===1?"toque em Vara para soltar o jig até o fundo. Depois dê toques e recolha no ritmo.":"encaixe no porta-vara e navegue de 5 a 10 nós. Se a carretilha cantar, corra para a popa!")}
+      else fala(t.n+" · "+t.linha,r.t===0?"segure Arremessar (ou Espaço) para carregar e solte para lançar. Depois dê toques: cada estouro na água chama peixe.":r.t===1?"toque em Soltar isca (ou Espaço) para o jig descer até o fundo. Depois dê toques e recolha no ritmo.":"encaixe no porta-vara e navegue de 5 a 10 nós. Se a carretilha cantar, corra para a popa!")}
     else if(r.st===4)r.st=3;else if(r.st===5)z.fisga(r)};
   z.guarda=()=>{const r=minha();if(!r)return;if(r.st===7)z.solta(1);z.mao=-1;noRack(r);z.carga=0;c.toca("clique")};
   z.encaixa=()=>{const r=minha(),p=livrePorta();if(!r||r.t!==2||!p)return;r.loc=p;z.mao=-1;if(r.st===1||r.st===3){if(r.st===1){r.L=2;soltaIsca(r)}r.st=4}c.toca("clique");if(!z.f1){z.f1=1;fala("Corrico","a isca sai sozinha quando o barco anda. O melhor é entre 5 e 10 nós.","#7fe3ff")}};
