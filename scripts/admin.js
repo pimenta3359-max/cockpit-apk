@@ -6,6 +6,7 @@
 //   ACAO=codigos LISTA="n:hash,..."  grava fs/codes/<hash> = {n} (só a impressão do código, nunca o código)
 //   ACAO=falhas CHAVE=<chave pública PEM em base64>  lê fs/diag67 (registro de falhas dos aparelhos) e
 //                        imprime só o conteúdo CRIPTOGRAFADO com essa chave (o log do Actions é público)
+//   ACAO=ex              igual ao wf, para os códigos da Expedição Indonésia (fs/excodes)
 //   ACAO=wf              regras + códigos do check-in de Wolf's Fang (fs/wfcodes). A lista não passa por aqui aberta:
 //                        o robô cria uma chave na hora, publica só a parte pública no ramo "chave-wf", espera a lista
 //                        cifrada com ela no mesmo ramo, grava e apaga o ramo. O log mostra só a contagem.
@@ -53,7 +54,7 @@ async function regras() {
 
 (async () => {
   if (UID) console.log('::add-mask::' + UID);
-  if (!['regras', 'admin', 'remover', 'codigos', 'falhas', 'wf'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
+  if (!['regras', 'admin', 'remover', 'codigos', 'falhas', 'wf', 'ex'].includes(ACAO)) throw new Error('ação desconhecida: ' + ACAO);
   if ((ACAO === 'admin' || ACAO === 'remover') && !/^[A-Za-z0-9]{20,64}$/.test(UID))
     throw new Error('ID de piloto inválido. Copie em Minha conta → "Seu ID de piloto" (não é o e-mail).');
   await cred();
@@ -79,7 +80,8 @@ async function regras() {
     const total = Object.keys(JSON.parse(await call('GET', 'fs/codes')) || {}).length;
     console.log(Object.keys(novo).length + ' códigos gravados (total no banco: ' + total + ').');
   }
-  if (ACAO === 'wf') {
+  if (ACAO === 'wf' || ACAO === 'ex') { // 'ex': o mesmo, para a Expedição Indonésia (fs/excodes)
+    const NO = ACAO === 'ex' ? 'fs/excodes' : 'fs/wfcodes', NOME = ACAO === 'ex' ? 'da Expedição Indonésia' : 'de Wolf\'s Fang';
     const crypto = require('crypto');
     const API = 'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY, H = { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'cockpit-fs' };
     const gh = async (m, p2, b) => { const r = await fetch(API + p2, { method: m, headers: H, body: b && JSON.stringify(b) }); return { s: r.status, j: r.status === 204 ? null : await r.json().catch(() => null) }; };
@@ -107,8 +109,8 @@ async function regras() {
       for (const [n, h] of itens) { if (!/^\d{1,4}$/.test(String(n)) || !/^[0-9a-f]{64}$/.test(h)) throw new Error('lista inválida'); novo[h] = { n: +n }; }
       if (!Object.keys(novo).length) throw new Error('lista vazia');
       await regras();
-      await call('PATCH', 'fs/wfcodes', novo);
-      console.log(Object.keys(novo).length + ' códigos de Wolf\'s Fang gravados (total no banco: ' + Object.keys(JSON.parse(await call('GET', 'fs/wfcodes')) || {}).length + ').');
+      await call('PATCH', NO, novo);
+      console.log(Object.keys(novo).length + ' códigos ' + NOME + ' gravados (total no banco: ' + Object.keys(JSON.parse(await call('GET', NO)) || {}).length + ').');
     } finally { await gh('DELETE', '/git/refs/heads/' + RAMO); }
   }
   if (ACAO === 'falhas') {
