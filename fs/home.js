@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V144';
+  var FS_VER = 'V145';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -683,32 +683,42 @@
   }
   /* ---------- check-in de Wolf's Fang: 1 código por jogador, para sempre ---------- */
   var WFK = 'cockpitfs:wolfsfang:2026';
-  function wfHash(c) {
+  function wfHash(c, sal) {
     var E = new TextEncoder();
     return crypto.subtle.importKey('raw', E.encode(c), 'PBKDF2', false, ['deriveBits']).then(function (k) {
-      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode(WFK), iterations: 120000 }, k, 256);
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode(sal), iterations: 120000 }, k, 256);
     }).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
   }
-  /* estado(): 'ok' | 'falta' | 'conta' | 'rede';  ativa(código): 'ok' | 'invalido' | 'usado' | 'formato' | 'conta' | 'rede' */
-  window.FS_WF = {
-    estado: function () {
-      var u = FA && uid(); if (!u || !isEmail()) return Promise.resolve('conta');
-      return R('wfaccess/' + u).once('value').then(function (s) { return s.exists() ? 'ok' : 'falta'; }, function () { return 'rede'; });
-    },
-    ativa: function (code) {
-      var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), u = FA && uid();
-      if (!u || !isEmail()) return Promise.resolve('conta');
-      if (!/^([A-Z][0-9]){4}$/.test(c)) return Promise.resolve('formato');
-      return wfHash(c).then(function (h) {
-        var red = R('wfred/' + h);
-        return red.set(u).then(function () { return u; }, function () { return red.once('value').then(function (s) { return s.val(); }); }).then(function (dono) {
-          if (dono === null || dono === undefined) return 'invalido';
-          if (dono !== u) return 'usado';
-          return R('wfaccess/' + u).set({ h: h, at: TS }).then(function () { return 'ok'; }, function () { return window.FS_WF.estado(); });
+  /* estado(): 'ok' | 'falta' | 'conta' | 'rede';  ativa(código): 'ok' | 'invalido' | 'usado' | 'formato' | 'wolf' | 'conta' | 'rede' */
+  function fsCod(red0, acc, sal, forma) {
+    var K = {
+      estado: function () {
+        var u = FA && uid(); if (!u || !isEmail()) return Promise.resolve('conta');
+        return new Promise(function (ok) {
+          var ch = 'fs.' + acc + '.' + u, t = setTimeout(function () { ok(LS.get(ch, 0) ? 'ok' : 'rede'); }, 9000);
+          R(acc + '/' + u).once('value').then(function (s) { clearTimeout(t); if (s.exists()) LS.set(ch, 1); else LS.del(ch); ok(s.exists() ? 'ok' : 'falta'); }, function () { clearTimeout(t); ok('rede'); });
         });
-      }).catch(function () { return 'rede'; });
-    }
-  };
+      },
+      ativa: function (code) {
+        var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), u = FA && uid();
+        if (!u || !isEmail()) return Promise.resolve('conta');
+        if (!forma.test(c)) return Promise.resolve(/^([A-Z][0-9]){4}$/.test(c) ? 'wolf' : 'formato');
+        return wfHash(c, sal).then(function (h) {
+          var red = R(red0 + '/' + h), g = {};
+          return red.set(u).then(function () { return u; }, function () { return red.once('value').then(function (s) { return s.val(); }); }).then(function (dono) {
+            if (dono === null || dono === undefined) return 'invalido';
+            if (dono !== u) return 'usado';
+            g.h = h; g.at = TS;
+            return R(acc + '/' + u).set(g).then(function () { LS.set('fs.' + acc + '.' + u, 1); return 'ok'; }, function () { return K.estado(); });
+          });
+        }).catch(function () { return 'rede'; });
+      }
+    };
+    return K;
+  }
+  window.FS_WF = fsCod('wfred', 'wfaccess', WFK, /^([A-Z][0-9]){4}$/);
+  /* Expedição Indonésia: outra lista de 100 códigos (número primeiro) */
+  window.FS_EX = fsCod('exred', 'exaccess', 'cockpitfs:indonesia:2026', /^([0-9][A-Z]){4}$/);
   var STALE = 35 * 60000;
   function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   function showFlights() {
