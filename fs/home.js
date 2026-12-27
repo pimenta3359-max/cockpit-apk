@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V142';
+  var FS_VER = 'V143';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -252,8 +252,8 @@
     }
     if (cur && cur.r) repTick(cur, H, st, cfg, last, now, dt * rate);
     if (cur) {
-      cur.blk += dt * rate;
-      if (!st.gnd) { cur.air += dt * rate; cur.wasAir = true; }
+      cur.blk += dt;
+      if (!st.gnd) { cur.air += dt; cur.wasAir = true; }
       if (last && !last.gnd && st.gnd && cur.wasAir) { cur.ldg++; cur.arr = nearApt(st); }
       // calço: no chão, parado e motores cortados (ou freio de estacionamento) por 20 s depois de ter voado
       // motores cortados depois do pouso: fecha o voo na hora e mostra o relatório

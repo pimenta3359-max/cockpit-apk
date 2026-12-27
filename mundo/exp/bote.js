@@ -22,14 +22,14 @@ export function bote(C,L,M){
   const he=mk("boteHelice",o=>{for(let i=0;i<3;i++){const a=i/3*PI*2,c=Math.cos(a),q=Math.sin(a),r=(u,w,t)=>[c*u-q*w,q*u+c*w,t];o.q("c",r(.03,-.03,.03),r(.13,-.06,.03),r(.14,.04,-.03),r(.03,.03,-.03),[.75,.77,.8])}},mo);he.position.set(0,-.66,.42);
   const s={raiz,x:0,z:0,y:0,psi:0,u:0,v:0,r:0,pit:0,rol:0,vy:0,ma:0,le:0,k:0,lanca:0,solto:0,am:0,ac:0,lug:3,
     mun(x,y,z,o){const c=Math.cos(s.psi),e=Math.sin(s.psi);o.x=s.x+x*c-z*e;o.z=s.z+x*e+z*c;o.y=s.y+y-z*Math.sin(s.pit)-x*Math.sin(s.rol);return o},
-    passo(vivo){const h=FX,c=Math.cos(s.psi),e=Math.sin(s.psi),w=M.estado(s.x,s.z,.3,M.t||0),cu=vivo||!s.am?w.cx*e-w.cz*c:0,cv=vivo||!s.am?w.cx*c+w.cz*e:0,u=s.u-(vivo?cu:0),v=s.v-(vivo?cv:0),a=Math.abs(u),ma=vivo?s.ma:0,le=vivo?s.le:0,an=le*(.62-.34*cl(a/11,0,1));
+    passo(vivo,h){const Q=h/FX,c=Math.cos(s.psi),e=Math.sin(s.psi),w=M.estado(s.x,s.z,.3,M.t||0),cu=vivo||!s.am?w.cx*e-w.cz*c:0,cv=vivo||!s.am?w.cx*c+w.cz*e:0,u=s.u-(vivo?cu:0),v=s.v-(vivo?cv:0),a=Math.abs(u),ma=vivo?s.ma:0,le=vivo?s.le:0,an=le*(.62-.34*cl(a/11,0,1));
       const E=ma>=0?Math.min(1450,PT/Math.max(3,a))*Math.pow(ma,1.2):-520*Math.pow(-ma,1.1),pl=cl((a-3.2)/3.2,0,1),R=Math.sign(u)*(a*62*(1-pl*.62)+a*a*(9*(1-pl)+4.6*pl)+260*Math.exp(-Math.pow((a-3.6)/1.2,2)));
       s.u+=((E*Math.cos(an)-R)/MS+s.v*s.r)*h;s.v+=(-v*(3.2+a*.55)-s.u*s.r*.7)*h;s.r+=(E*Math.sin(an)*1.6/520+u*a*an*.052*(1+3/(1+a))-s.r*(1.5+a*.18))*h;s.psi+=s.r*h;
       let x=s.x+(e*s.u+c*s.v)*h,z=s.z+(-c*s.u+e*s.v)*h;
       /* praia: raspa e para */
-      if(M.costa(x,z)>-1.2){if(M.costa(x,z)>M.costa(s.x,s.z)){s.u*=.8;s.v*=.8;x=s.x;z=s.z}}if(s.bate){const q=s.bate(x,z,s);if(q){x=q[0];z=q[1];s.u*=.86;s.v*=.86}}s.x=x;s.z=z;
+      if(M.costa(x,z)>-1.2){if(M.costa(x,z)>M.costa(s.x,s.z)){const k=Math.pow(.8,Q);s.u*=k;s.v*=k;x=s.x;z=s.z}}if(s.bate){const q=s.bate(x,z,s);if(q){x=q[0];z=q[1];s.u*=.86;s.v*=.86}}s.x=x;s.z=z;
       const F=M.forca(s.x,s.z),A=M.onda(s.x+e*1.3,s.z-c*1.3,F),B=M.onda(s.x-e*1.3,s.z+c*1.3,F),G=M.onda(s.x+c*.6,s.z+e*.6,F),H=M.onda(s.x-c*.6,s.z-e*.6,F),alv=(A+B)/2-.12+pl*.13,tr=(pl*.055+.13*Math.exp(-Math.pow((a-3.8)/1.3,2)))*(ma>.05||a>5?1:0);
-      s.vy+=((alv-s.y)*42-s.vy*9)*h;s.y+=s.vy*h;s.pit+=((A-B)/2.6*.8+tr-s.pit)*.12;s.rol+=((H-G)/1.2*.6+cl(s.r*s.u*.035,-.3,.3)-s.rol)*.12;s.an=an},
-    anda(dt,vivo){s.ac=Math.min(s.ac+dt,4*FX);let n=0;while(s.ac>=FX&&n++<4){s.passo(vivo);s.ac-=FX}he.rotation.z+=(vivo?Math.abs(s.ma)*60+4:0)*dt;mo.rotation.y+=((s.an||0)-mo.rotation.y)*.3;const lev=vivo?0:-.0;mo.rotation.x=lev},
+      s.vy+=((alv-s.y)*42-s.vy*9)*h;s.y+=s.vy*h;s.pit+=((A-B)/2.6*.8+tr-s.pit)*.12*Q;s.rol+=((H-G)/1.2*.6+cl(s.r*s.u*.035,-.3,.3)-s.rol)*.12*Q;s.an=an},
+    anda(dt,vivo){dt=Math.min(dt,.12);if(dt>1e-4){const n=Math.ceil(dt/FX-.01);for(let i=0;i<n;i++)s.passo(vivo,dt/n)}he.rotation.z+=(vivo?Math.abs(s.ma)*60+4:0)*dt;mo.rotation.y+=((s.an||0)-mo.rotation.y)*.3;const lev=vivo?0:-.0;mo.rotation.x=lev},
     poe(){raiz.position.set(s.x,s.y,s.z);raiz.rotation.set(s.pit,-s.psi,-s.rol,"YXZ");if(!s.solto)mo.rotation.x=.75*(1-s.k)},
     dispose(){for(const q of D)q.dispose();if(raiz.parent)raiz.parent.remove(raiz)}};return s}
