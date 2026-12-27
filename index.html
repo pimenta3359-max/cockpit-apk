@@ -4566,7 +4566,7 @@ K.e.style.display="block";
 const L=o.trollingRods.map(q=>(q.slot==="PORT"?"Bombordo":"Boreste")+": "+(q.fish?"PEIXE! "+q.lineOutM+" m · "+q.tensionPct+"%":q.state==="LINE_BROKEN_OR_LOST"?"linha perdida":q.lineOutM+" m na água"));p(K.co,L.join("  ·  "));K.co.style.display=L.length?"block":"none";
 const v=o.vara?"flex":"none";K.r1.style.display=v;K.r2.style.display=v;
 if(!o.vara){p(K.t,"Corrico");p(K.s,Math.round((exA139()||{F:{kt:0}}).F.kt)+" nós");K.f.style.display="none";K.cv.style.display="none";const f=o.trollingRods.some(q=>q.fish);p(K.a,f?"Corra para a popa e pegue a vara!":"melhor entre 5 e 10 nós");K.a.style.color=f?"#ff9a7a":"#d7f1fa";K.k9="";exTec144(null);if(K.b)K.b.style.display="none";return}
-const c=o.cartao,st=o.state;p(K.t,c?c.n:o.nome);p(K.s,c?c.ci:o.treino?"treino sem anzol":st==="FIGHTING_FISH"?o.peixe:"");
+const c=o.cartao,st=o.state;p(K.t,c?c.n:o.nome);p(K.s,c?c.ci:o.treino?"reserva: pesque e solte":st==="FIGHTING_FISH"?o.peixe:"");
 if(c){p(K.n[0],m(c.kg)+" kg");p(K.n[1],c.cm+" cm");p(K.n[2],c.tec);p(K.n[3],c.local);K.r2.style.display="none";K.f.style.display="none";K.cv.style.display="none";p(K.a,(c.rec?"Seu recorde! ":"")+"+"+c.xp+" XP. "+c.nota);K.a.style.color="#ffe08a"}
 else{p(K.n[0],"Linha "+o.lineOutM+" m");p(K.n[1],o.t===0?"":"Isca "+m(o.lureDepthM)+" m");p(K.n[2],"Fundo "+o.seabedDepthM+" m");p(K.n[3],"Freio "+o.dragPct+"% · "+o.dragKg+" kg");
 const cg=o.carga>0,x=cg?o.carga*100:st==="WORKING_LURE"?(o.atra||0)*100:o.tensionPct;p(K.bl,cg?"Força":st==="WORKING_LURE"?"Atração":"Tensão");K.bi.style.width=Math.min(100,x)+"%";cor(K.bi,cg||st==="WORKING_LURE"?"#4fc3ff":x>85?"#ff5a4d":x>62?"#ffb020":"#39d98a");K.bu.style.display=cg||st==="WORKING_LURE"?"none":"block";K.bu.style.left=Math.min(99,o.dragPct)+"%";

@@ -20,13 +20,21 @@ const PER={M17:"Predador letal: afaste-se já.",M19:"Veneno neurotóxico: não e
 export const ESP={};
 for(const[T,pr]of[[PEIXES,0],[ISCAS,1],[BICHOS,1]])for(const k in T){const d=T[k],j=J[k],x=j[7],med=d.kg?d.kg[0]:0;ESP[k]={k,n:d.n,ci:d.ci,f:j[0],t:j[1],v:j[2],fu:j[3],c:j[4],p:[Math.max(1,d.p[0]),d.p[1]],kg:med,tr:d.kg?d.kg[1]:0,pr:pr||d.ps||0,forca:d.st?d.st*.14:1,xp:d.xp||60,preco:d.pr||0,aco:d.aco||0,
   ra:d.kg?d.xp>=600?4:d.xp>=300?3:2:pr&&d.xp?d.xp>=1200?5:d.xp>=600?4:3:1,cu:k==="F01"||k==="F15"||k==="M07"?.45:d.kg?.25:.12,fino:x.y||1,lado:x.L||0,fundo:x.D||0,recife:x.R||0,chao:x.C||0,h:x.h||0,ladrao:x.T||0,cota:x.Q||0,perigo:PER[k]||"",hora:d.h||""}}
+/* liberados a pedido do dono do jogo: peixe-vela, marlim-azul e as raias podem ser pescados, pesados e guardados */
+export const LIVRES=["F17","F18"],RAIAS={M11:{p:[0,120],kg:[220,600],st:9,ve:6,isca:"Corrico, jig"},M12:{p:[2,60],kg:[14,110],st:6,ve:6,isca:"Jig"}};
+/* na vara, todo peixe pode morder; os protegidos continuam pr=1: ficha, foto e de volta ao mar. Fora da lista só o que não cabe num anzol: mamíferos, tartarugas, répteis, tubarão-baleia e os minúsculos */
+export const MORDE={M01:[300,800,5,2,"Corrico"],M02:[35,120,8,6,"Jig"],M03:[18,46,7,6,"Jig"],M04:[70,150,9,8,"Corrico, jig"],M05:[60,140,9,9,"Corrico, jig"],M06:[18,45,7,7,"Popper, jig"],M07:[22,60,8,8,"Popper, jig, corrico"],M08:[18,45,5,4,"Jig"],M09:[1.5,4,3,3,"Jig"],M20:[9,28,6,4,"Jig"],M21:[.8,2.2,2,2,"Jig"],M22:[.5,1.2,2,3,"Jig"],M23:[.3,.8,2,2,"Jig"],B01:[.3,.9,2,5,"Jig"],B02:[.2,.6,2,5,"Jig"]};
+const EX={};for(const k in MORDE){const m=MORDE[k],b=BICHOS[k]||ISCAS[k];EX[k]={p:b.p,kg:[m[0],m[1]],st:m[2],ve:m[3],isca:m[4]};Object.assign(ESP[k],{kg:m[0],tr:m[1],forca:m[2]*.14})}
+export const EXTRA=Object.assign(EX,RAIAS);
+for(const k of LIVRES)ESP[k].pr=0;for(const k in RAIAS){const d=RAIAS[k];Object.assign(ESP[k],{pr:0,kg:d.kg[0],tr:d.kg[1],forca:d.st*.14})}
 ESP.REC={k:"REC",n:"Peixinhos de recife",ci:"",f:7,t:.17,p:[1.5,24],v:.7,fu:1.8,kg:0,tr:0,ra:1,pr:1,cu:0,c:[1,.55,.22],recife:1,rec:1,cota:.3,fino:1,forca:1,xp:20,preco:0,hora:"",perigo:""};
 /* coleção de fotos: só o que um mergulhador consegue encontrar */
 export const NOMES=Object.keys(ESP).filter(k=>ESP[k].p[0]<42);
 const TOD=Object.keys(ESP),IDS=["id_banda_sea","id_alor","id_bali_penida","id_bali_liberty_wreck","id_komodo","id_raja_ampat"],MIST={B01:1,B02:.55,B03:.35,B04:.5,B05:.5,B06:.45};
-export const ZONA={},MEGA={};
+export const ZONA={},MEGA={},VARA={};
 IDS.forEach((id,i)=>{const L=[];for(const k in PEIXES)if(PEIXES[k].z[i])L.push({k,e:ESP[k],i:TOD.indexOf(k),c:PEIXES[k].z[i]*.045,a:J[k][5],b:J[k][6]});for(const k in MIST)L.push({k,e:ESP[k],i:TOD.indexOf(k),c:ISCAS[k].z[i]/100*MIST[k],a:J[k][5],b:J[k][6]});L.push({k:"REC",e:ESP.REC,i:TOD.length-1,c:.9,a:18,b:36});ZONA[id]=L;
-  const G=[];for(const k in BICHOS)if(BICHOS[k].z[i])G.push({k,e:ESP[k],i:TOD.indexOf(k),c:BICHOS[k].z[i]/100,a:J[k][5],b:J[k][6]});for(const k of["B07","B08","B09","B10"])if(ISCAS[k].z[i])G.push({k,e:ESP[k],i:TOD.indexOf(k),c:ISCAS[k].z[i]/100,a:J[k][5],b:J[k][6]});MEGA[id]=G});
+  const G=[];for(const k in BICHOS)if(BICHOS[k].z[i])G.push({k,e:ESP[k],i:TOD.indexOf(k),c:BICHOS[k].z[i]/100,a:J[k][5],b:J[k][6]});for(const k of["B07","B08","B09","B10"])if(ISCAS[k].z[i])G.push({k,e:ESP[k],i:TOD.indexOf(k),c:ISCAS[k].z[i]/100,a:J[k][5],b:J[k][6]});MEGA[id]=G;
+  VARA[id]=L.filter(z=>PEIXES[z.k]);for(const k in EXTRA){const c=(BICHOS[k]||ISCAS[k]).z[i];if(c)VARA[id].push({k,e:ESP[k],i:TOD.indexOf(k),c:c*(RAIAS[k]?.0038:.0015),a:1,b:1})}});
 /* três faixas de profundidade, com vagas próprias em cada casa: nenhuma fica vazia */
 export const FAIXA=[[1,12],[12,26],[24,45]],VAGAS=[2,2,2],NV=6,CASA=48,JANELA=90;
 export const az=(a,b,c,d)=>{let n=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(c,1274126177)+Math.imul(d,974634777)|0;n=Math.imul(n^n>>>13,1274126177);n^=n>>>16;n=Math.imul(n,1540483477);return((n^n>>>15)>>>0)/4294967296};

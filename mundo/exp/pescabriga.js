@@ -25,7 +25,7 @@ export function briga(r,h,q,R){const t=TEC[r.t],mx=t.max;let dx=r.x-q.tx,dy=r.y-
   const m1=Math.hypot(a,b,c)||1,ag=Math.min(1,h*3.2);r.dx+=(a/m1-r.dx)*ag;r.dy+=(b/m1-r.dy)*ag;r.dz+=(c/m1-r.dz)*ag;
   const vi=.25+.75*r.est,P=r.f0*vi*FK[r.fa],V=Math.hypot(r.vx,r.vy,r.vz),g=G/(r.kg*1.25);
   if(r.ar){/* no ar: só o peso e a linha */r.vy-=G*h;r.vx-=dx*Te*g*h;r.vz-=dz*Te*g*h}
-  else{const C=r.f0/(r.vm*r.vm*(.45+.55*FV[r.fa])),k=1/(1+g*C*Math.max(.3,V)*h*(r.est<.3?1.5:1)),pe=r.fa===0||r.fa===6?-.05*r.kg:0;r.vx=(r.vx+g*(P*r.dx-Te*dx)*h)*k;r.vy=(r.vy+g*(P*r.dy-Te*dy+pe)*h)*k;r.vz=(r.vz+g*(P*r.dz-Te*dz)*h)*k}
+  else{const C=r.f0/(r.vm*r.vm*(.45+.55*FV[r.fa])),k=1/(1+g*C*Math.max(.3,V)*h*(r.est<.3?1.5:1)),pe=r.fa===0||r.fa===6?-.05*Math.min(r.kg,90):0;r.vx=(r.vx+g*(P*r.dx-Te*dx)*h)*k;r.vy=(r.vy+g*(P*r.dy-Te*dy+pe)*h)*k;r.vz=(r.vz+g*(P*r.dz-Te*dz)*h)*k}
   r.x+=(r.vx+(r.ar?0:q.cx))*h;r.y+=r.vy*h;r.z+=(r.vz+(r.ar?0:q.cz))*h;
   if(r.fa===5&&!r.ar&&r.y>q.onda-.35){r.ar=1;const l=Math.min(6.2,3.4+r.vm*.3)*(.6+.4*r.est);r.vy=l;r.sai=1}
   else if(r.ar&&r.y<q.onda-.3&&r.vy<0){r.ar=0;r.sai=2;r.vy*=.4;r.fa=R()<.5?4:0;r.ft=1.2+R()*1.5}

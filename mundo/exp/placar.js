@@ -15,7 +15,7 @@ export function placar(C,c){
     for(const k of P.keys())if(!vi.has(k)){P.delete(k);z.v++}};
   /* registro do cooler: cada um publica os seus peixes guardados (espécie e peso), os 30 mais novos, e quantos kg ao todo */
   let meu=[],sm="";z.gelo=L=>{meu=L.slice();z.v++;let t=0;const a=[c.S.sem,L.length,0];for(const q of L)t+=q[1];a[2]=r1(t);for(const q of L.slice(-30))a.push(KE.indexOf(q[0]),r1(q[1]));const s=L.length?a.join():"";if(s!==sm){sm=s;C.publica({xi:s?a:null})}};
-  const leGelo=(o,d)=>{const s=Array.isArray(d)?d.join():"";if(s===o.sg)return;o.sg=s;o.gelo=null;z.v++;if(!Array.isArray(d)||d.length<5||d.length>63||!(d.length%2)||!d.every(bom)||d[0]!==c.S.sem||d[1]<1||d[1]>60||d[2]<0||d[2]>400)return;const L=[];for(let i=3;i<d.length;i+=2)if(KE[d[i]]&&d[i+1]>0&&d[i+1]<=900)L.push([KE[d[i]],r1(d[i+1])]);o.gelo={n:d[1]|0,t:d[2],L}};
+  const leGelo=(o,d)=>{const s=Array.isArray(d)?d.join():"";if(s===o.sg)return;o.sg=s;o.gelo=null;z.v++;if(!Array.isArray(d)||d.length<5||d.length>63||!(d.length%2)||!d.every(bom)||d[0]!==c.S.sem||d[1]<1||d[1]>60||d[2]<0||d[2]>1500)return;const L=[];for(let i=3;i<d.length;i+=2)if(KE[d[i]]&&d[i+1]>0&&d[i+1]<=900)L.push([KE[d[i]],r1(d[i+1])]);o.gelo={n:d[1]|0,t:d[2],L}};
   z.cooler=()=>{const S=[],R=(nome,n,t,L)=>{S.push({nome,n,t:r1(t)});return L.slice().reverse().map(q=>({n:ESP[q[0]].n,kg:q[1],nome}))};let t=0;for(const q of meu)t+=q[1];const L=meu.length?R("Você",meu.length,t,meu):[];for(const o of P.values())if(o.gelo)L.push(...R(o.nome,o.gelo.n,o.gelo.t,o.gelo.L));return{L,S}};
   const li=(nome,o)=>({nome,n:o.n,t:r1(o.t),maior:o.bi>=0?ESP[KE[o.bi]].n:"",kg:o.bk});
   z.lista=()=>({gente:[li("Você",EU),...[...P.values()].filter(o=>o.n>0).map(o=>li(o.nome,o))].sort((a,b)=>b.t-a.t),ult:ULT});

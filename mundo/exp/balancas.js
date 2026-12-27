@@ -42,8 +42,9 @@ export function balancas(C,c,z,o){
     /* balança: o número oscila e assenta */
     for(let i=0;i<3;i++){const q=S[i];let t="·";if(q&&q.st===1){q.t+=dt;const f=Math.exp(-q.t*1.9)*Math.cos(q.t*9)*.35;t=nu(Math.max(0,q.kg*(q.t<2.6?1+f:1)))+"|"+ESP[q.k].n+"|"+(q.dono===1?"":q.nome)}if(t!==tx[i]&&(z.td=(z.td||0)-dt)<=0){tx[i]=t;z.td=.12;c.telas.balanca(i,t==="·"?null:t.split("|"))}}
     tp+=dt;if(tp>.3){const a=[c.S.sem];S.forEach((q,i)=>{if(q&&q.dono===1)a.push(i,KE.indexOf(q.k),Math.round(q.kg*10)/10,q.st,q.ck)});const s=a.length>1?a.join():"";if(s!==sg||s&&tp>4){sg=s;tp=0;C.publica({xg:s?a:null})}else if(!s)tp=0}};
-  z.pinta=P=>{if(j&&j.tem){const e=ESP[j.k],l=comp(e,j.kg);P(e,j.kg,G.x,G.y-.18-l*.5,G.z,1.5708+Math.sin(j.t*.7)*.15,1.52,2.45)}
-    for(let i=0;i<3;i++){const q=S[i];if(!q||!q.st||q.fora)continue;const e=ESP[q.k],l=comp(e,q.kg),k=.05+.3*Math.exp(-q.t*.5);P(e,q.kg,GX[i]-.01,GY+.04-l*.5,GZ,1.5708+Math.sin(q.t*1.1+i*2)*k,1.52,2.45)}};
+  const meio=(e,l)=>l*(e.f===8?.37:.5),giro=e=>e.f===4?-.96:1.5708;
+  z.pinta=P=>{if(j&&j.tem){const e=ESP[j.k],l=comp(e,j.kg);P(e,j.kg,G.x,G.y-.18-meio(e,l),G.z,giro(e)+Math.sin(j.t*.7)*.15,e.f===8?-1.52:1.52,l)}
+    for(let i=0;i<3;i++){const q=S[i];if(!q||!q.st||q.fora)continue;const e=ESP[q.k],l=comp(e,q.kg),k=.05+.3*Math.exp(-q.t*.5);P(e,q.kg,GX[i]-.01,GY+.04-meio(e,l),GZ,giro(e)+Math.sin(q.t*1.1+i*2)*k,e.f===8?-1.52:1.52,l)}};
   /* ganchos dos colegas: quem pendurou primeiro fica; o guincho repete o movimento aqui */
   z.rede=(L,voo,eu,nome)=>{meu=eu;const R=[null,null,null];for(const q of L||[]){const id=String(q.peer||q.by||""),p=q.presence||{},d=p.xg;if(q.isMe||q.kind!=="viewer"||!id||voo!==undefined&&p.flt!==undefined&&p.flt!==voo||!Array.isArray(d)||d[0]!==c.S.sem||(d.length-1)%5||d.length>16||!d.every(v=>typeof v==="number"&&isFinite(v)))continue;
       for(let n=1;n<d.length;n+=5){const i=d[n],k=KE[d[n+1]],kg=d[n+2],st=d[n+3],ck=d[n+4];if(!(i===0||i===1||i===2)||!k||!(kg>0&&kg<=MAX)||!(st>=0&&st<=3))continue;const r=R[i];if(!r||ck<r.ck||ck===r.ck&&id<r.id)R[i]={id,k,kg,st:st|0,ck,nome:nome(q)}}}
