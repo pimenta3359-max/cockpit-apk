@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V148';
+  var FS_VER = 'V149';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -321,7 +321,7 @@
     '#fsh table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}' +
     '#fsh th,#fsh td{text-align:left;padding:7px 6px;border-bottom:1px solid #ffffff14;white-space:nowrap}#fsh th{opacity:.6;font-weight:600}' +
     '#fsh input{width:100%;background:#0b1520;border:1px solid #ffffff2e;border-radius:10px;padding:11px 12px;color:#e8eef4;font:inherit;margin:4px 0 10px}' +
-    '#fsh label{font-size:13px;opacity:.8}#fsh form{max-width:420px}' +
+    '#fsh .fh-cs select{height:46px;line-height:1.3;background:#0b1520;border:1px solid #ffffff2e;border-radius:10px;padding:0 12px;color:#e8eef4;font:inherit;margin:4px 0 10px}#fsh label{font-size:13px;opacity:.8}#fsh form{max-width:420px}' +
     '#fsh .fh-msg{min-height:20px;font-size:13px;color:#ffd27a;margin:4px 0 8px}#fsh .fh-msg.fh-ok{color:#8ee6a6}' +
     '#fsh .fh-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#06121c;background:#d8b878;border-radius:999px;padding:1px 8px;vertical-align:2px}' +
     '#fsh .fh-link{background:none;border:0;color:#d8b878;padding:0;text-decoration:underline}' +
@@ -534,7 +534,7 @@
     if (a === 'leave') { FA.setFlight(null); return; }
     if (a === 'claim') { FA.claimHere(); return; }
     if (a === 'delf') { deleteFlight(b.getAttribute('data-v')); return; }
-    if (a === 'solo') { var pp = b.closest('.fh-pane'); go({ solo: true }, (pp && pp.__act) || 'g550', true); return; }
+    if (a === 'solo') { var pp = b.closest('.fh-pane'); showCall(function (cs) { go({ solo: true }, (pp && pp.__act) || 'g550', true, cs); }); return; }
     if (a === 'ac') { if (p) p.remove(); pickMap(b.getAttribute('data-v')); return; }
     if (a === 'log') return showLog();
     if (a === 'rep') { var en = localLog().filter(function (x) { return x.id === b.getAttribute('data-v'); })[0]; if (en) showReport(en); return; }
@@ -746,7 +746,7 @@
         var f = r[1], mine = f.by === uid();
         return '<div class="fh-card" style="margin-bottom:8px;max-width:560px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:160px"><b>' + esc(f.name || 'Voo') + '</b>' +
           (mine ? ' <span class="fh-tag">Seu voo</span>' : '') +
-          '<div class="fh-muted">' + esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
+          '<div class="fh-muted">' + (f.cs ? '<b>' + esc(f.cs) + '</b> · ' : '') + esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ativo ' + ago(f.seen) + '</div></div>' +
           '<form class="fh-join" data-id="' + esc(r[0]) + '" autocomplete="off" style="display:flex;gap:6px;align-items:center"><input name="p" type="password" placeholder="Senha do voo" style="width:130px;margin:0" autocomplete="off" required><button class="fh-btn fh-pri" type="submit">Entrar</button>' +
           (mine ? '<button class="fh-btn" type="button" data-a="delf" data-v="' + esc(r[0]) + '">Apagar</button>' : '') + '</form></div><div class="fh-msg"></div></div>';
       }).join('') : '<p class="fh-muted">Nenhum voo aberto agora. Crie um abaixo.</p>';
@@ -757,7 +757,8 @@
     p.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var f = ev.target, msg = f.parentNode.parentNode.querySelector('.fh-msg') || $('.fh-msg', f);
-      if (f.classList.contains('fh-new')) { msg = $('.fh-msg', f); createFlight(f.n.value.trim() || ('Voo de ' + nick()), f.p.value, act, msg); }
+      if (f.classList.contains('fh-new')) { msg = $('.fh-msg', f); if (f.p.value.length < 4) { msg.textContent = 'A senha precisa ter pelo menos 4 caracteres.'; return; }
+        showCall(function (cs, m) { createFlight(f.n.value.trim() || ('Voo de ' + nick()), f.p.value, act, m, cs); }); }
       else if (f.classList.contains('fh-join')) joinFlight(f.getAttribute('data-id'), f.p.value, act, msg);
     });
   }
@@ -795,7 +796,7 @@
         $('.fh-cn', el).textContent = f.name || 'Voo';
         $('.fh-ct', el).innerHTML = f.by === uid() ? ' <span class="fh-tag">Seu voo</span>' : '';
         var live = now - (f.seen || 0) < LIVE, left = Math.max(1, Math.round((STALE - (now - (f.seen || 0))) / 60000));
-        $('.fh-cm', el).innerHTML = esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ' +
+        $('.fh-cm', el).innerHTML = (f.cs ? '<b>' + esc(f.cs) + '</b> · ' : '') + esc(acNome(f.act)) + ' · criado por ' + esc(f.nick || '?') + ' · ' +
           (live ? '<span class="fh-live">● tripulação a bordo</span>' : 'sem ninguém ' + ago(f.seen) + ' · fecha em ' + left + ' min');
         box.appendChild(el); // mantém a ordem; mover o cartão não apaga a senha digitada
       });
@@ -815,7 +816,70 @@
       joinFlight(id, f.p.value, (card.__f && card.__f.act) || 'g550', msg);
     });
   }
-  function go(fl, act, first) {
+  /* ---------- Callsign: escolhido antes de criar o voo ----------
+   * [prefixo escrito, nome na fonia, texto da lista]. Sem nome na fonia = matrícula, soletrada no alfabeto fonético. */
+  var CS_T = [
+    ['Matrícula', [['PR', '', 'PR- · Brasil'], ['PT', '', 'PT- · Brasil'], ['PS', '', 'PS- · Brasil'], ['PP', '', 'PP- · Brasil'], ['N', '', 'N · Estados Unidos'], ['G', '', 'G- · Reino Unido'], ['D', '', 'D- · Alemanha'], ['F', '', 'F- · França'], ['CS', '', 'CS- · Portugal'], ['LV', '', 'LV- · Argentina'], ['CX', '', 'CX- · Uruguai'], ['CC', '', 'CC- · Chile'], ['A6', '', 'A6- · Emirados'], ['PK', '', 'PK- · Indonésia'], ['9V', '', '9V- · Singapura'], ['VP', '', 'VP- · Bermudas e Cayman']]],
+    ['Companhia', [['GLO', 'GOL', 'GLO · GOL'], ['TAM', 'TAM', 'TAM · LATAM Brasil'], ['AZU', 'AZUL', 'AZU · Azul'], ['TAP', 'AIR PORTUGAL', 'TAP · Air Portugal'], ['AAL', 'AMERICAN', 'AAL · American'], ['DAL', 'DELTA', 'DAL · Delta'], ['UAL', 'UNITED', 'UAL · United'], ['BAW', 'SPEEDBIRD', 'BAW · Speedbird'], ['AFR', 'AIRFRANS', 'AFR · Air France'], ['DLH', 'LUFTHANSA', 'DLH · Lufthansa'], ['ITY', 'ITARROW', 'ITY · Itarrow'], ['UAE', 'EMIRATES', 'UAE · Emirates'], ['QTR', 'QATARI', 'QTR · Qatari'], ['SIA', 'SINGAPORE', 'SIA · Singapore'], ['GIA', 'INDONESIA', 'GIA · Indonesia'], ['JAL', 'JAPAN AIR', 'JAL · Japan Air'], ['ARG', 'ARGENTINA', 'ARG · Argentina']]],
+    ['Militar', [['FAB', 'FORÇA AÉREA', 'FAB · Força Aérea Brasileira'], ['RCH', 'REACH', 'RCH · Reach'], ['CTM', 'COTAM', 'CTM · Cotam']]],
+    ['Livre', [['', '', 'Escrevo tudo']]]
+  ];
+  var CS_F = { A: 'Alfa', B: 'Bravo', C: 'Charlie', D: 'Delta', E: 'Echo', F: 'Foxtrot', G: 'Golf', H: 'Hotel', I: 'India', J: 'Juliett', K: 'Kilo', L: 'Lima', M: 'Mike', N: 'November', O: 'Oscar', P: 'Papa', Q: 'Quebec', R: 'Romeo', S: 'Sierra', T: 'Tango', U: 'Uniform', V: 'Victor', W: 'Whiskey', X: 'X-ray', Y: 'Yankee', Z: 'Zulu' };
+  var csFon = function (s) { return s.split('').map(function (c) { return CS_F[c] || c; }).join(' '); };
+  // como se fala na fonia; '' = lê como está escrito
+  function csFala(cs) {
+    for (var g = 1; g < 3; g++) for (var i = 0; i < CS_T[g][1].length; i++) {
+      var x = CS_T[g][1][i], r = cs.slice(3);
+      if (cs.indexOf(x[0]) === 0 && /^[0-9]{1,4}[A-Z]{0,2}$/.test(r)) return x[1] + ' ' + csFon(r);
+    }
+    return /^((PR|PT|PS|PP|CS|LV|CX|CC|PK|VP|9V)[A-Z]{3}|A6[A-Z]{3}|[GDF][A-Z]{4}|N[1-9][0-9]{0,4}[A-Z]{0,2})$/.test(cs) ? csFon(cs) : '';
+  }
+  window.__fsCsFala = csFala;
+  function csErro(pre, cs) {
+    if (!/^[A-Z0-9]{2,8}$/.test(cs)) return 'Use de 2 a 8 letras e números.';
+    if (pre && !csFala(cs)) return pre === 'N' ? 'Depois do N, use de 1 a 5 números e até 2 letras. Exemplo: N650GA.' : pre.length === 3 ? 'Depois de ' + pre + ', use de 1 a 4 números e até 2 letras. Exemplo: ' + pre + '1234.' : 'Complete a matrícula só com letras. Exemplo: ' + pre + '-' + 'ABCD'.slice(0, 5 - pre.length) + '.';
+    return '';
+  }
+  function csSorteia(pre) {
+    var L = 'ABCDEFGHIJKLMNOPRSTUVWXYZ', r = function (n) { return Math.floor(Math.random() * n); }, s = '';
+    if (pre === 'N') return (100 + r(900)) + L[r(8)] + L[r(8)];
+    if (pre.length === 3) return String(1000 + r(8999));
+    if (!pre) return 'JET' + (100 + r(899));
+    while (s.length < 5 - pre.length) s += L[r(25)];
+    return s;
+  }
+  function showCall(ok) {
+    var u = {}; try { u = JSON.parse(localStorage.getItem('fs.csu') || '{}') || {}; } catch (e) {}
+    var p0 = typeof u.p === 'string' ? u.p : 'PR', n0 = typeof u.n === 'string' ? u.n : csSorteia(p0);
+    var p = pane('Seu callsign',
+      '<form class="fh-cs" autocomplete="off" style="max-width:560px"><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><label>Tipo</label><select name="t" style="width:100%">' +
+      CS_T.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === p0 ? ' selected' : '') + '>' + esc(x[2]) + '</option>'; }).join('') + '</optgroup>'; }).join('') +
+      '</select></div><div style="flex:1;min-width:150px"><label>Complemento</label><input name="c" maxlength="8" autocapitalize="characters" spellcheck="false" value="' + esc(n0) + '" required></div></div>' +
+      '<div class="fh-card" style="margin:6px 0 10px;padding:10px 14px"><b class="fh-csw" style="font-size:22px;letter-spacing:1px"></b><div class="fh-muted fh-csf"></div></div>' +
+      '<div class="fh-msg"></div><div class="fh-row"><button class="fh-btn fh-pri" type="submit">Confirmar e voar</button><button class="fh-btn fh-css" type="button">Sortear</button></div>' +
+      '<p class="fh-muted" style="margin-top:8px">A torre chama você por este nome e ele já entra no plano de voo. Quem entrar no seu voo usa o mesmo callsign.</p></form>');
+    var f = $('form', p), msg = $('.fh-msg', p), vai = 0;
+    var ler = function () { return (f.t.value + f.c.value).toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    var ver = function () {
+      var cs = ler(), s = csFala(cs), pre = f.t.value;
+      $('.fh-csw', p).textContent = (pre.length < 3 && pre && pre !== 'N' ? pre + '-' + cs.slice(pre.length) : cs) || '—';
+      $('.fh-csf', p).textContent = 'Na fonia: ' + (s || cs || '—'); msg.textContent = '';
+    };
+    f.addEventListener('input', ver);
+    f.t.addEventListener('change', function () { f.c.value = csSorteia(f.t.value); ver(); });
+    $('.fh-css', p).addEventListener('click', function () { f.c.value = csSorteia(f.t.value); ver(); });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); ev.stopPropagation(); if (vai) return;
+      var cs = ler(), er = csErro(f.t.value, cs); msg.className = 'fh-msg';
+      if (er) { msg.textContent = er; return; }
+      try { localStorage.setItem('fs.csu', JSON.stringify({ p: f.t.value, n: f.c.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })); } catch (e) {}
+      vai = 1; msg.textContent = 'Criando…';
+      ok(cs, { set className(v) { msg.className = v; }, set textContent(v) { msg.textContent = v; if (!/…$/.test(v)) vai = 0; } });
+    });
+    ver();
+  }
+  function go(fl, act, first, cs) {
+    try { if (cs) localStorage.setItem('fs.cs', cs); else localStorage.removeItem('fs.cs'); } catch (e) {}
     try { if (PEND && PEND.scn) sessionStorage.setItem('fs.pend', JSON.stringify({ scn: PEND.scn, t: Date.now(), first: !!first })); } catch (e) {}
     if (PEND && PEND.scn) stickLd(); // já cobre a tela no toque, antes da recarga
     FA.setFlight(fl, act);
@@ -830,7 +894,7 @@
         .then(function (fs) { return ids.map(function (id, i) { return { slot: String(i), id: id, f: fs[i] }; }); });
     });
   }
-  function createFlight(name, pw, act, msg) {
+  function createFlight(name, pw, act, msg, cs) {
     if (String(pw).length < 4) { msg.className = 'fh-msg'; msg.textContent = 'A senha precisa ter pelo menos 4 caracteres.'; return; }
     msg.className = 'fh-msg'; msg.textContent = 'Criando…';
     var id = R('flights').push().key, now = Date.now();
@@ -840,14 +904,14 @@
       return FA.sha(id + ':' + pw).then(function (k) { return { k: k, free: free }; });
     }).then(function (o) {
       var k = o.k, up = {};
-      up['flights/' + id] = { name: name.slice(0, 30), by: uid(), nick: nick(), act: act, at: TS, seen: TS, slot: o.free.slot };
+      up['flights/' + id] = { name: name.slice(0, 30), by: uid(), nick: nick(), act: act, at: TS, seen: TS, slot: o.free.slot, cs: cs || '' };
       up['myf/' + uid() + '/' + o.free.slot] = id;
       if (o.free.id && o.free.f) up['flights/' + o.free.id] = null; // voo velho (vazio há 35 min) desta vaga
       try { localStorage.setItem('fs.myk.' + id, k); } catch (e) {}
       return R('').update(up)
         .then(function () { return R('fkeys/' + id).set(k); })
         .then(function () { return R('fd/' + k + '/meta').set({ id: id, at: TS }); })
-        .then(function () { go({ id: id, k: k, name: name.slice(0, 30) }, act, true); });
+        .then(function () { go({ id: id, k: k, name: name.slice(0, 30) }, act, true, cs); });
     }).catch(function (e) {
       msg.className = 'fh-msg';
       msg.textContent = e && e.code === 'limite' ? 'Cada código pode ter só ' + MAXF + ' voos abertos ao mesmo tempo. Apague um dos seus voos acima para criar outro.' : 'Não foi possível criar o voo (' + ((e && e.code) || 'erro') + ').';
@@ -869,11 +933,11 @@
       return R('fd/' + k + '/meta').once('value').then(function (s) {
         var m = s.val();
         if (!m || m.id !== id) throw { code: 'senha' };
-        return Promise.all([R('fd/' + k + '/_rooms/voo-1').once('value'), R('fd/' + k + '/cockpit/act').once('value'), R('flights/' + id + '/name').once('value')]);
+        return Promise.all([R('fd/' + k + '/_rooms/voo-1').once('value'), R('fd/' + k + '/cockpit/act').once('value'), R('flights/' + id + '/name').once('value'), R('flights/' + id + '/cs').once('value')]);
       }).then(function (r) {
         var crew = r[0].numChildren(), fact = AC_NOME.hasOwnProperty(r[1].val()) ? r[1].val() : null;
         // com gente dentro, entra no avião e no lugar do voo; vazio, valem as suas escolhas
-        go({ id: id, k: k, name: r[2].val() || 'Voo' }, crew ? (fact || act) : act, !crew);
+        go({ id: id, k: k, name: r[2].val() || 'Voo' }, crew ? (fact || act) : act, !crew, /^[A-Z0-9]{2,8}$/.test(r[3].val() || '') ? r[3].val() : '');
       });
     }).catch(function (e) {
       msg.className = 'fh-msg';
