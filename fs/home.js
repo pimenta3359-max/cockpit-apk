@@ -7,7 +7,7 @@
   if (window.__fsHome) return;
   window.__fsHome = true;
   /* número da versão publicada, mostrado ao lado do nome na tela de início */
-  var FS_VER = 'V153';
+  var FS_VER = 'V154';
 
   /* V101 — gesto de voltar do Android (deslizar da borda da tela para dentro, que acontece sem querer
    * ao dirigir e andar): o app não sai mais do jogo. Aqui só fica anotado na caixa-preta e aparece uma dica. */
@@ -111,7 +111,7 @@
   var CUR = 'fs.log.cur';
   var cur = LS.get(CUR, null), last = null, quietSince = 0;
   function nearApt(st) { try { return (typeof mpNearApt === 'function' && mpNearApt(st.lat, st.lon)) || null; } catch (e) { return null; } }
-  var AC_NOME = { g550: 'G550', g650: 'G650', m2000: 'Mirage 2000D', aw139: 'AW139' };
+  var AC_NOME = { g550: 'G550', g650: 'G650', m2000: 'Mirage 2000D', aw139: 'AW139', g7500: 'Global 7500' };
   function acNome(a) { return AC_NOME.hasOwnProperty(a) ? AC_NOME[a] : 'G550'; }
   function acType(f) { return acNome(LS.raw('fs.act.' + f, 'g550')); }
   function km(a, b) { var r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; }
@@ -357,7 +357,7 @@
       '<div class="fh-main"><div class="fh-hero"><img class="fh-emb" src="fs/img/emblem.webp" alt="">' +
       '<div class="fh-name">COCKPIT <b>FS</b></div><button class="fh-fly" data-a="fly">Voar</button>' +
       '<button class="fh-crews" data-a="crews">Tripulações disponíveis</button>' +
-      '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · Mirage 2000D · multicrew</div></div>' +
+      '<div class="fh-muted" style="position:relative;margin-top:10px">G550 · G650 · Global 7500 · Mirage 2000D · AW139 · multicrew</div></div>' +
       '<div class="fh-side">' + (altHot() ? altCard() : '') + '<div class="fh-card"><div style="display:flex;align-items:center"><b>Horas de voo</b><button class="fh-link" style="margin-left:auto" data-a="log">Diário de bordo</button></div>' +
       '<div class="fh-stats"><div class="fh-stat"><b>' + hm(t.air) + '</b><span>horas de voo</span></div><div class="fh-stat"><b>' + t.n + '</b><span>voos</span></div><div class="fh-stat"><b>' + t.ldg + '</b><span>pousos</span></div></div>' +
       '<div class="fh-muted" style="margin-top:8px">' + (Object.keys(t.ac).map(function (a) { return esc(a) + ' ' + hm(t.ac[a]); }).join(' · ') || 'Os voos entram aqui sozinhos: da decolagem ao pouso.') + '</div></div>' +
@@ -562,6 +562,7 @@
     var cur = LS.raw('fs.act.' + ((window.__fsHook && window.__fsHook.flt()) || '1'), 'g550');
     pane('Escolha o avião', '<div class="fh-acs">' +
       [['g550', 'Gulfstream G550', 'PlaneView · alcance 6.750 nm · até 19 passageiros'], ['g650', 'Gulfstream G650', 'PlaneView II · alcance 7.000 nm · Mach 0,925'],
+       ['g7500', 'Global 7500', 'Comandos elétricos · alcance 7.700 nm · Mach 0,925 · suíte com cama'],
        ['m2000', 'Mirage 2000D', 'Caça biposto · piloto e navegador · pós-combustão · Mach 2,2'],
        ['aw139', 'AW139', 'Helicóptero VIP · 2 pilotos e 5 passageiros · transfer automático']].map(function (x) {
         return '<button class="fh-ac' + (x[0] === cur ? ' fh-on' : '') + '" data-a="ac" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';

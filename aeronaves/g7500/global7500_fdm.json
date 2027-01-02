@@ -1,0 +1,13 @@
+{
+ "id": "g7500", "nome": "Global 7500", "icao": "GL7T", "motor": "2x Passport 20",
+ "dim": {"comprimento_m": 33.80, "envergadura_m": 31.70, "altura_m": 8.20, "asa_m2": 116.5, "trem_principal_z_ft": 46.19, "trem_nariz_z_ft": -2.34, "trem_principal_x_ft": 7.08, "atitude_parado_graus": -0.7, "pneu_principal_m": 0.965, "pneu_nariz_m": 0.533},
+ "massa_kg": {"vazio": 25700, "bow": 28350, "combustivel_max": 23400, "mtow": 52096, "mlw": 39689, "carga_max": 2617},
+ "motor_dados": {"empuxo_N": 84200, "aceleracao_s": 3.8, "reverso": 0.42, "consumo_rel": 0.95, "manetes": ["SHUTOFF", "IDLE", "CLB", "TOGA"]},
+ "envelope": {"vmo_kt": 340, "mmo": 0.925, "cruzeiro_rapido_mach": 0.90, "cruzeiro_longo_mach": 0.85, "teto_ft": 51000, "vlo_kt": 200, "vle_kt": 250, "vr_kt": [122, 138], "vref_kt": [108, 120]},
+ "flaps": [{"pos": 0, "graus": 0, "slat": 0}, {"pos": 1, "graus": 6, "slat": 1, "vfe": 225}, {"pos": 2, "graus": 16, "slat": 1, "vfe": 210}, {"pos": 3, "graus": 30, "slat": 1, "vfe": 185}],
+ "aero": {"K": 0.0455, "CD0": 0.0150, "mach_arrasto": 0.872, "CLmax_limpo": 1.42, "CL_flap": 0.75, "CLmax_por_flap": [1.42, 1.62, 1.83, 2.17]},
+ "fbw": {"lei": "fbw_exec_4axis", "bank_graus": [33, 67], "g": [-1.0, 2.5]},
+ "autobrake": ["OFF", "LOW", "MED", "HIGH", "RTO"],
+ "alcance_nm": 7700,
+ "nota": "aero.* ajustado na etapa 2 por VR, Vref, cruzeiro, teto e alcance (12_g7500.js). carga_max nao esta no briefing (valor publico aproximado)."
+}
