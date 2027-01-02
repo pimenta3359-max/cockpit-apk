@@ -24,9 +24,11 @@ let F=null;
 /* formas de um lado, em (z,t) já arredondadas */
 export function formas(){if(F)return F;const q=(L,r)=>arr(L.map(p=>Y(p[0],p[1])),r);
   return F={
-    para:arr([X(-3.1,.045),X(-2.06,.045),X(-2.02,.55),Y(-2.12,2.235),Y(-2.62,1.88),Y(-2.93,1.66)],.09),
-    queixo:arr([Y(-3.78,1.0),Y(-3.2,1.02),Y(-2.98,.86),[-3.2,.24],[-3.68,.25]],.1),
-    portaC:q([[-2.5,.92],[-1.42,.92],[-1.42,2.28],[-1.92,2.28],[-2.5,1.86]],.12),janC:q([[-2.4,1.42],[-1.55,1.4],[-1.55,2.16],[-1.92,2.16],[-2.38,1.8]],.13),
+    /* para-brisa baixo e enrolado para o lado; teto: a janela de cima de cada piloto; queixo: a de baixo, à frente dos pedais */
+    para:arr([X(-3.1,.03),X(-2.38,.03),X(-2.34,.45),Y(-2.37,2.1),Y(-2.53,1.84),Y(-2.61,1.47),Y(-2.82,1.42),Y(-3.0,1.57)],.08),
+    teto:arr([X(-2.23,.36),X(-1.92,.33),X(-1.6,.5),X(-1.44,.74),X(-1.48,.9),X(-1.94,.8),X(-2.22,.68)],.13),
+    queixo:arr([[-3.84,.23],Y(-3.3,1.0),Y(-2.76,1.13),Y(-2.6,1.02),[-2.6,.2],[-3.05,.115]],.12),
+    portaC:q([[-2.5,.92],[-1.42,.92],[-1.42,2.2],[-2.02,2.2],[-2.41,1.88],[-2.5,1.5]],.1),janC:q([[-2.4,1.44],[-1.68,1.42],[-1.68,2.1],[-2.02,2.1],[-2.31,1.85]],.1),
     portaV:q([[-.98,.9],[.62,.9],[.62,2.3],[-.98,2.3]],.12),janV1:q([[-.84,1.36],[-.23,1.36],[-.23,2.12],[-.84,2.12]],.14),janV2:q([[-.13,1.36],[.48,1.36],[.48,2.12],[-.13,2.12]],.14),
     portaB:q([[2.24,1.5],[3.04,1.62],[3.04,2.3],[2.24,2.3]],.1),jan3:q([[.82,1.4],[1.42,1.44],[1.4,2.1],[.82,2.12]],.14)}}
 /* contorno afastado d metros para fora (o plano vale ~2,8 m por unidade de t) */
@@ -49,9 +51,9 @@ export function chapa(T,S,cont,furos,lado,o={}){
   for(const[z,t]of P){const p=pt(z,t,lado,f),a=pt(z+.01,t,lado,f),d=pt(z-.01,t,lado,f),e=pt(z,Math.min(.999,t+.006),lado,f),h=pt(z,Math.max(.001,t-.006),lado,f);
     const u=[a[0]-d[0],a[1]-d[1],a[2]-d[2]],w=[e[0]-h[0],e[1]-h[1],e[2]-h[2]];let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...n)||1,sg=(n[0]*lado+(t>.5?1:-1)*n[1]*.6>0?1:-1)*(o.dentro?-1:1);n=n.map(v=>v/l*sg);
     S.p.push(p[0]-(o.dx||0),p[1]-(o.dy||0),p[2]-(o.dz||0));S.n.push(n[0],n[1],n[2]);const c=o.cor?o.cor(p,z,t,n):[1,1,1];S.c.push(c[0],c[1],c[2]);const U=o.uv?o.uv(z,t,p):[(z+4.5)/13.2,t];S.u.push(U[0],U[1])}
-  /* sentido dos triângulos conferido pela normal */
-  for(const[x,y,z]of tri){const i=b+x,j=b+y,k=b+z,q=S.p,ax=q[j*3]-q[i*3],ay=q[j*3+1]-q[i*3+1],az=q[j*3+2]-q[i*3+2],bx=q[k*3]-q[i*3],by=q[k*3+1]-q[i*3+1],bz=q[k*3+2]-q[i*3+2],m=S.n;
-    if((ay*bz-az*by)*m[i*3]+(az*bx-ax*bz)*m[i*3+1]+(ax*by-ay*bx)*m[i*3+2]>=0)S.i.push(i,j,k);else S.i.push(i,k,j)}
+  /* sentido: o recorte devolve todos virados para o mesmo lado, então a soma decide uma vez só (triângulo fininho não vira sozinho e não abre fresta) */
+  let W=0;const q=S.p,m=S.n;for(const[x,y,z]of tri){const i=b+x,j=b+y,k=b+z,ax=q[j*3]-q[i*3],ay=q[j*3+1]-q[i*3+1],az=q[j*3+2]-q[i*3+2],bx=q[k*3]-q[i*3],by=q[k*3+1]-q[i*3+1],bz=q[k*3+2]-q[i*3+2];W+=(ay*bz-az*by)*m[i*3]+(az*bx-ax*bz)*m[i*3+1]+(ax*by-ay*bx)*m[i*3+2]}
+  for(const[x,y,z]of tri)W>=0?S.i.push(b+x,b+y,b+z):S.i.push(b+x,b+z,b+y)
 }
 /* faixa de borda (marco de janela ou de porta) entre dois recuos */
 export function marco(S,P,lado,f0,f1,cor,uv){const n=P.length;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],A=pt(a[0],a[1],lado,f0),B=pt(c[0],c[1],lado,f0),C=pt(c[0],c[1],lado,f1),D=pt(a[0],a[1],lado,f1),b=S.p.length/3;

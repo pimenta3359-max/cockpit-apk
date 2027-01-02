@@ -1,7 +1,7 @@
 /* Falas dos funcionários do Wolf's Fang (legenda). O áudio, quando houver, entra com o mesmo código. */
 export const QUEM={R:"Recepção",G:"Guia",C:"Guia da caverna",L:"Garçom",B:"Mr. Lance",A:"Cinema",M:"Motorista",T:"Rádio",V:"Comandante",E:"Echo Camp",W:"Whichaway Camp",K:"Bióloga",S:"Guia do Polo"};
 /* falas que já têm áudio em mundo/wf/voz/<código>.mp3 */
-export const VOZ="R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 G1 G2 G3 G4 G5 G6 G7 G8 C1 C2 C3 C4 L1 L2 L3 L4 L5 B1 B2 B3 B4 A1 A2 A3 M1 M2 M3 V1 V2 V3e V3a V3p V3b V4 V5 V6 W1 W2 W3 W4 W5".split(" ");
+export const VOZ="R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 G1 G2 G3 G4 G5 G6 G7 G8 C1 C2 C3 C4 L1 L2 L3 L4 L5 B1 B2 B3 B4 A1 A2 A3 M1 M2 M3 V1 V2 V3e V3a V3p V3b V4 V5 V6 W1 W2 W3 W4 W5 K1 K2 K3 K4 K5 S1 S2 S3 S4 S5".split(" ");
 export const FALA={
 R1:"Boas-vindas ao Wolf's Fang, na Antártida. Que bom que vocês chegaram bem.",
 R2:"Para liberar a sua experiência, digite, por favor, o seu código de acesso. Cada código vale para uma única pessoa.",
