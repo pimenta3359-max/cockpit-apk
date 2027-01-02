@@ -116,7 +116,7 @@ VR="attribute float aJ;uniform mat4 uB[14];uniform vec3 uA,uS,uD;varying vec3 vC
 FR="uniform sampler2D uT;varying vec3 vC;varying vec2 vU;void main(){vec4 t=texture2D(uT,vU);gl_FragColor=vec4(min(t.rgb*vC,vec3(1.)),1.);}";
 export const UNI={azul:0x1f3350,laranja:0xd8702a,calca:0x25282e,bota:0x2e2822,luva:0x33373d,avental:0x3a2b20,pelo:0xb9a68c};
 /* letra da fala → quem mexe a boca */
-const LETRA={rec:"R",gar:"L",bar:"B",gui:"GC",mot:"M",cin:"A"};
+const LETRA={rec:"REW",gar:"L",bar:"B",gui:"GCEKS",mot:"MV",cin:"A"};
 /* papel: rec (recepção), gar (garçom), bar (bartender), gui (guia), mot (motorista), cin (cinema) */
 export function pessoa(C,s,luz){
   const T=C.T,g=s.papel==="gar"||s.papel==="bar"||s.papel==="cin"||s.papel==="rec",u={shirt:UNI.azul,pants:UNI.calca,vest:UNI.azul,long:1,boots:UNI.bota,scarf:UNI.laranja,badge:1};if(!g)u.gloves=UNI.luva;if(s.papel!=="gui")u.cap=UNI.laranja;if(s.papel==="gar"||s.papel==="bar")u.apron=UNI.avental;

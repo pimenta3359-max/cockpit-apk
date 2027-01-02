@@ -1,0 +1,63 @@
+/* Atka Bay: colônia de pinguins-imperadores sobre o gelo marinho, entre a barreira de gelo e icebergs presos. Quatro desenhos para a colônia inteira
+   (adulto e filhote, de perto e de longe), e nenhuma alocação por quadro. */
+import*as B from"./base.js";
+const{Obra,malhas,mist,Q,ME,MA,FE,LA,NE,SOL,suave,sorte}=B,H=Math.hypot;
+/* pinguim olhando para -z. n: lados; f: filhote */
+function ave(f,n,fino){const o=new Obra,PR=[.10,.11,.14],BC=[.96,.96,.95],AM=[.98,.74,.20],CZ=[.60,.61,.63],CC=[.78,.79,.80];
+  const P=f?[[.001,.03],[.12,.04],[.185,.14],[.20,.26],[.17,.38],[.115,.46],[.105,.50],[.118,.56],[.095,.63],[.001,.67]]:[[.001,.03],[.13,.04],[.205,.16],[.235,.36],[.225,.56],[.18,.74],[.118,.85],[.10,.90],[.112,.97],[.10,1.04],[.05,1.09],[.001,1.10]];
+  const L=fino?P:P.filter((_,i)=>i===0||i===P.length-1||i%2===1),A=L.map(([r,y],j)=>Array.from({length:n},(_,i)=>{const a=i/n*6.283,c=y>(f?.48:.87)?-.03:0;return[Math.sin(a)*r,y,-Math.cos(a)*r*(f?.95:.92)+c+(y<.5&&!f?.02:0)]}));
+  B.pele(o,"liso",A,(p,j,i)=>{const a=i/n*6.283,fr=Math.cos(a),y=p[1];if(f)return y>.49?(Math.abs(Math.sin(a))>.45&&fr>-.1||y<.55&&fr>.2?[.93,.93,.92]:[.13,.13,.15]):mist(CZ,CC,Math.max(0,fr));if(y>.88)return PR;if(y>.80)return fr>.55?mist(BC,AM,.38):fr>-.25?AM:PR;if(y>.70)return fr>.30?mist(BC,[1,.92,.66],.45):fr>.05?AM:PR;return fr>.22?BC:fr>.02&&fino?mist(PR,BC,.35):[.20,.23,.28]});
+  const h=f?.58:.985,z=f?-.13:-.13,l=f?.05:.125,b=[[-.018,h+.018,z],[.018,h+.018,z],[0,h-.018,z]],t=[0,h-(f?.008:.022),z-l],cb=f?[.18,.17,.18]:[.16,.15,.17],S=o.k("liso");for(const[i,j,c]of[[0,1,cb],[1,2,f?cb:[.90,.45,.30]],[2,0,f?cb:[.90,.45,.30]]]){const k=S.p.length/3;for(const p of[b[i],t,b[j]])o.v(S,p,[0,.5,-.5],.5,.5,c);S.i.push(k,k+1,k+2,k,k+2,k+1)}
+  /* asas */for(const s of[-1,1]){const y0=f?.40:.74,y1=f?.20:.34,x=f?.155:.195,X=f?.205:.262,c=f?CZ:PR;const a=[[s*x,y0,-.045],[s*x,y0,.055],[s*X,y1+.05,.035],[s*X,y1,-.02]],d=a.map(p=>[p[0]+s*.016,p[1],p[2]]);o.q("liso",...(s>0?[d[0],d[3],d[2],d[1]]:[d[0],d[1],d[2],d[3]]),c);if(fino)o.q("liso",...(s>0?[a[0],a[1],a[2],a[3]]:[a[0],a[3],a[2],a[1]]),f?CC:[.75,.76,.77])}
+  /* pés e cauda */for(const s of[-1,1]){const x=s*.07,w=.045,zf=f?-.15:-.19,c=[.15,.14,.15];o.q("liso",[x-w,.03,-.02],[x+w,.03,-.02],[x+w*1.3,.012,zf],[x-w*1.3,.012,zf],c)}if(!f)o.q("liso",[-.06,.16,.17],[.06,.16,.17],[.035,.015,.27],[-.035,.015,.27],PR);
+  B.banho(o);return o}
+export async function cria(C){const K=B.cena(C,"wfAtka152"),{G,M,T}=K,AV={x:34,z:62,a:-Q+.35},R=sorte(415);
+  try{B.ceu(K,{hz:[.88,.925,.955],me:[.56,.74,.90]});await K.pausa();
+    /* gelo marinho: liso, com cristas de pressão; mar aberto longe, ao norte (+x) */
+    const mar=(x,z)=>suave(0,90,x+z*.25-620-60*Math.sin(z*.006)),cris=(x,z)=>{const a=Math.abs(Math.sin(x*.021+Math.sin(z*.017)*1.7)),b=Math.abs(Math.sin(z*.026+x*.008));return Math.pow(1-Math.min(a,b),9)};
+    const rel=(x,z,r)=>{const p=suave(66,110,H(x+4,z-6))*(1-suave(30,16,H(x-AV.x,z-AV.z)));return p*cris(x,z)*(1.1+.9*Math.sin(x*.5+z*.7))+.10*Math.sin(x*.11+z*.07)*Math.sin(z*.13)*p-mar(x,z)*1.6};
+    const h=B.terreno(K,{rel,nev:.85,cor:(x,z,y,N,r)=>{const m=mar(x,z);if(m>.3)return mist([.50,.68,.78],[.07,.17,.26],suave(.3,.9,m));const u=Math.sin(x*.045+z*.03)+.7*Math.sin(z*.09-x*.04)+.5*Math.sin(x*.23+z*.19),c=H(x+6,z+14);let k=mist([.96,.975,1],[.66,.84,.94],suave(.5,1.7,u)*.6+cris(x,z)*.35);return mist(k,[.78,.74,.66],suave(40,18,c)*.38*(.6+.4*Math.sin(x*.9)*Math.sin(z*1.1)))}});await K.pausa();
+    const o=new Obra;
+    /* barreira de gelo: parede de 26 m com camadas, fendas e platô */{const n=90,A=[],ys=[-1,2,7,13,19,24,26.5,27],pt=i=>{const t=i/n,a=-2.55+t*2.15;const r=150+22*Math.sin(t*9)+10*Math.sin(t*23+1)+5*Math.sin(t*51);return[Math.cos(a)*r-20,Math.sin(a)*r-8,a]};for(let j=0;j<ys.length;j++){const L=[];for(let i=0;i<=n;i++){const[x,z,a]=pt(i),q=j===7?70:j===6?1.5:(R()-.5)*1.8+Math.sin(i*1.7+j)*.8+(j<2?-1.6*(1-j):0);L.push([x+Math.cos(a)*q,ys[j]+(j>1&&j<6?(R()-.5)*1.4:0)+(j>5?Math.sin(i*.4)*.8:0),z+Math.sin(a)*q])}A.push(L)}
+      B.pele(o,"nev",A,(p,j,i)=>{const f=Math.sin(i*2.3)*Math.sin(i*.9+1)>.55;return j>5?NE:mist(mist([.50,.80,.93],[.88,.95,1],j/6),f?[.26,.60,.82]:[.95,.98,1],f?.6:.25*((i+j)%3))},{fecha:false,dentro:1})}await K.pausa();
+    /* icebergs presos no gelo */const IB=[[92,-78,20,17],[130,-10,16,24],[118,62,13,11],[215,-120,34,30],[260,40,30,38],[190,150,26,20],[-60,150,20,15],[-150,110,30,26],[420,-220,70,44],[480,160,80,52],[60,330,60,40],[-330,260,80,46],[760,-60,90,48],[900,380,120,60],[700,-520,110,52]];for(let k=0;k<IB.length;k++){const[x,z,r,y]=IB[k],n=18,m=7,A=[],f=R()*9,tab=k%3===0,hz=suave(300,1100,H(x,z))*.6;for(let j=0;j<=m;j++){const t=j/m,L=[];for(let i=0;i<n;i++){const a=i/n*6.283,w=(tab?(j===m?.01:1-.10*t+.05*Math.sin(j*3)):Math.pow(1-t,.55)*(1+.07*Math.sin(j*2.2+f)+.10*Math.sin(j*1.3)*(R()-.5)))*r*(.78+.26*Math.sin(a*2+f)+.14*Math.sin(a*5-f)+.06*R());L.push([x+Math.cos(a)*w*1.25,-1+(y+1)*(tab?Math.min(1,t*1.17):t+(j&&j<m?.10*Math.sin(a*2+f):0)),z+Math.sin(a)*w])}A.push(L)}
+      B.pele(o,"nev",A,(p,j,i,N)=>mist(mist(j<2?[.34,.72,.88]:[.62,.86,.96],[.97,.985,1],suave(-.05,.75,N[1])+.25*j/m),[.86,.91,.955],hz))}await K.pausa();
+    for(let i=0;i<90;i++){const a=R()*6.28,r=70+R()*150,x=Math.cos(a)*r,z=Math.sin(a)*r;if(H(x-AV.x,z-AV.z)<20||mar(x,z)>0)continue;const q=.3+R()*R()*2.2;B.pedra(o,x,z,q,h(x,z)-q*.2,i+9,[.60,.84,.94])}
+    /* estrado dos visitantes: bandeirolas que marcam o limite, tenda e caixas da bióloga, trenó */const pe=B.pePorta(AV);for(let i=0;i<9;i++){const t=i/8;B.bandeira(o,pe.x+(6-pe.x)*t+1.6,pe.z+(26-pe.z)*t+1.2,1.4,i&1?LA:[.12,.16,.22])}for(let i=0;i<12;i++){const a=.25+i/11*2.6,x=-6+Math.cos(a)*34,z=-14+Math.sin(a)*34;o.cil("mad",x,0,z,.02,.025,.9,5,ME);o.cx3("liso",x+.11,.72,z,.22,.14,.01,LA,{sem:"",sombra:0})}
+    const TD={x:17,z:30};{const r=2.3,A=[];for(const[k,y]of[[1,0],[.97,.9],[.72,1.75],[.36,2.25],[.01,2.4]])A.push(Array.from({length:16},(_,i)=>{const a=i/16*6.283;return[TD.x+Math.cos(a)*r*k,y,TD.z+Math.sin(a)*r*k]}));B.pele(o,"tec",A,(p,j,i)=>i%4===0?[.95,.80,.35]:LA,{uv:(p,j,i)=>[i*.5,j*.5]});o.em(TD.x-1.68,TD.z-1.68,-.785,()=>{o.q("liso",[-.5,.02,-.16],[.5,.02,-.16],[.42,1.45,.14],[-.42,1.45,.14],[.10,.12,.16]);o.q("liso",[.5,.02,-.16],[-.5,.02,-.16],[-.42,1.45,.14],[.42,1.45,.14],[.10,.12,.16])})}
+    for(const[x,z,w,d,y,c]of[[12.8,27.6,.8,.5,.42,[.16,.20,.28]],[12.7,26.9,.6,.45,.34,[.72,.16,.10]],[13.6,27.5,.5,.5,.5,[.82,.62,.18]]])o.cx3("liso",x,0,z,w,y,d,c,{a:.3});
+    /* luneta no tripé, voltada para a colônia */const LN={x:9.2,z:25.2};for(let i=0;i<3;i++){const a=i*2.09+.5;o.tub("liso",[[LN.x+Math.cos(a)*.36,0,LN.z+Math.sin(a)*.36],[LN.x,1.18,LN.z]],.018,5,FE)}o.tub("liso",[[LN.x+.12,1.30,LN.z+.25],[LN.x-.16,1.24,LN.z-.34]],t=>.035+.025*t,10,[.22,.25,.24]);
+    await K.pausa();
+    /* ---- colônia ---- */const nA=C.leve?300:380,nF=C.leve?90:120,N=nA+nF,cA=48,cF=22,mt=new T.MeshBasicMaterial({vertexColors:true,fog:false});K.extra=[mt];
+    const geo=ob=>{const S=ob.s.liso,g=new T.BufferGeometry,n=S.p.length/3,c=new Uint8Array(n*3);for(let i=0;i<n*3;i++)c[i]=Math.max(0,Math.min(255,S.c[i]*255));g.setAttribute("position",new T.BufferAttribute(new Float32Array(S.p),3));g.setAttribute("color",new T.BufferAttribute(c,3,true));g.setIndex(new T.BufferAttribute(new Uint16Array(S.i),1));return g};
+    const im=(ob,n,k)=>{const m=new T.InstancedMesh(geo(ob),mt,n);m.frustumCulled=false;m.name=k;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;G.add(m);return m},IM=[im(ave(0,14,1),cA,"adulto"),im(ave(0,7,0),nA,"adultoLonge"),im(ave(1,12,1),cF,"filhote"),im(ave(1,6,0),nF,"filhoteLonge")];
+    const X=new Float32Array(N),Z=new Float32Array(N),hx=new Float32Array(N),hz=new Float32Array(N),ya=new Float32Array(N),al=new Float32Array(N),ph=new Float32Array(N),es=new Float32Array(N),tx=new Float32Array(N),tz=new Float32Array(N),te=new Float32Array(N),vl=new Float32Array(N),st=new Uint8Array(N),D=new Float32Array(N);
+    const nuc=[[-10,-20,9],[3,-26,7],[-22,-12,7],[-16,-34,8],[10,-12,5],[-32,-26,6],[-4,-6,5],[22,-28,5]],nf=26;
+    for(let i=0;i<N;i++){const f=i>=nA;ph[i]=R()*6.28;es[i]=f?.62+R()*.38:.92+R()*.14;ya[i]=al[i]=R()*6.28;if(!f&&i<nf){/* fila indiana para o mar */st[i]=2;te[i]=i;continue}let x,z,t=0,k;do{const q=nuc[(R()*nuc.length)|0],a=R()*6.28,r=Math.sqrt(R())*q[2]*(f?.85:1.1);x=q[0]+Math.cos(a)*r;z=q[1]+Math.sin(a)*r;k=0;for(let j=nf;j<i;j++)if((x-hx[j])**2+(z-hz[j])**2<(f?.16:.34))k=1}while(k&&++t<14);X[i]=hx[i]=tx[i]=x;Z[i]=hz[i]=tz[i]=z;te[i]=R()*20}
+    /* caminho da fila: da colônia ao mar, e de volta */const W=[[20,-22],[36,-20],[52,-27],[70,-24],[88,-34],[105,-44],[122,-52],[140,-58]],Wl=[0];for(let i=1;i<W.length;i++)Wl.push(Wl[i-1]+H(W[i][0]-W[i-1][0],W[i][1]-W[i-1][1]));const tot=Wl[Wl.length-1];
+    const fila=(i,s)=>{let k=1;while(k<W.length-1&&Wl[k]<s)k++;const t=(s-Wl[k-1])/(Wl[k]-Wl[k-1]);X[i]=W[k-1][0]+(W[k][0]-W[k-1][0])*t;Z[i]=W[k-1][1]+(W[k][1]-W[k-1][1])*t;al[i]=Math.atan2(-(W[k][0]-W[k-1][0]),-(W[k][1]-W[k-1][1]))};
+    let par=0,px=0,pz=0,col=40,cur=0,dito=0;const CU=new Int16Array(5).fill(-1);
+    const poe=(m,k,x,y,z,a,ro,pi,s)=>{/* giro em y, depois arfagem e balanço */const e=m.instanceMatrix.array,c=k*16,cy=Math.cos(a),sy=Math.sin(a),cx=Math.cos(pi),sx=Math.sin(pi),cz=Math.cos(ro),sz=Math.sin(ro);e[c]=(cy*cz+sy*sx*sz)*s;e[c+1]=cx*sz*s;e[c+2]=(-sy*cz+cy*sx*sz)*s;e[c+3]=0;e[c+4]=(-cy*sz+sy*sx*cz)*s;e[c+5]=cx*cz*s;e[c+6]=(sy*sz+cy*sx*cz)*s;e[c+7]=0;e[c+8]=sy*cx*s;e[c+9]=-sx*s;e[c+10]=cy*cx*s;e[c+11]=0;e[c+12]=x;e[c+13]=y;e[c+14]=z;e[c+15]=1};
+    const passo=(t,dt,a)=>{const v=H(a[0]-px,a[1]-pz)/Math.max(dt,.001);px=a[0];pz=a[1];par=v<.25?par+dt:0;
+      /* curiosos: com o jogador parado, até cinco vêm olhar de perto */if(par>3.5&&(cur-=dt)<0){cur=1.4;let b=-1,m=34;for(let i=nf;i<nA;i++)if(!st[i]&&D[i]<m){m=D[i];b=i}const s=CU.indexOf(-1);if(b>=0&&s>=0){CU[s]=b;st[b]=3}}
+      if(!par)for(let k=0;k<5;k++)if(CU[k]>=0&&v>1.2){const i=CU[k];st[i]=0;tx[i]=hx[i];tz[i]=hz[i];te[i]=8;CU[k]=-1}
+      col=99;const n=[0,0,0,0];n0=n1=n2=n3=0;
+      for(let i=0;i<N;i++){const f=i>=nA;let d=H(X[i]-a[0],Z[i]-a[1]);D[i]=d;if(d<col)col=d;let sp=0,pi=0,ro=0,y=0;
+        if(st[i]===2){const u=(t*.42+te[i]*(tot*2/nf))%(tot*2),ida=u<tot,ba=i%5===0;fila(i,ida?u:tot*2-u);if(!ida)al[i]+=Math.PI;const a0=al[i],sd=ida?-.7:.7;X[i]-=Math.cos(a0)*sd*.5*(ida?-1:1);Z[i]+=Math.sin(a0)*sd*.5*(ida?-1:1);sp=.42;if(ba&&u%22<9){pi=-1.42;y=.19+.02*Math.sin(t*5);sp=0}}
+        else{if(st[i]===3){const k=CU.indexOf(i),g=k*.62-1.24,ang=Math.atan2(X[i]-a[0],Z[i]-a[1]);const r=1.5+.25*(k%2),q=ang+g*.35;tx[i]=a[0]+Math.sin(q)*r;tz[i]=a[1]+Math.cos(q)*r}
+          else if(d<1.25&&v>.3){const q=1.6/(d+.05);tx[i]=X[i]+(X[i]-a[0])*q;tz[i]=Z[i]+(Z[i]-a[1])*q;te[i]=5}
+          else if((te[i]-=dt)<0){te[i]=7+ph[i]*3.5;const q=ph[i]*7+t;tx[i]=hx[i]+Math.sin(q)*.9;tz[i]=hz[i]+Math.cos(q*1.3)*.9;if(!(((t*3+i)|0)%4))al[i]+=Math.sin(q*3)*1.2}
+          const ex=tx[i]-X[i],ez=tz[i]-Z[i],l=H(ex,ez);if(l>.12){sp=Math.min(f?.34:.5,l);X[i]+=ex/l*sp*dt;Z[i]+=ez/l*sp*dt;al[i]=Math.atan2(-ex,-ez)}else if(st[i]===3)al[i]=Math.atan2(X[i]-a[0],Z[i]-a[1])}
+        let g=al[i]-ya[i];g=Math.atan2(Math.sin(g),Math.cos(g));ya[i]+=g*Math.min(1,dt*3);vl[i]+=(sp-vl[i])*Math.min(1,dt*4);const w=vl[i];
+        ro+=Math.sin(t*(f?9:6.4)+ph[i]*5)*Math.min(.13,w*.30)+Math.sin(t*.7+ph[i])*.018;y+=Math.abs(Math.cos(t*(f?9:6.4)+ph[i]*5))*.02*Math.min(1,w*2.4);/* chamado: cabeça para trás por instantes */const ca=Math.sin(t*.23+ph[i]*11);if(ca>.985&&!w)pi+=.16;else if(ca<-.975&&!f)pi-=.20;
+        const pr=d<22,k=f?(pr&&n2<cF?2:3):(pr&&n0<cA?0:1),j=k===0?n0++:k===1?n1++:k===2?n2++:n3++;poe(IM[k],j,X[i],h(X[i],Z[i])+y,Z[i],ya[i],ro,pi,es[i])}
+      IM[0].count=n0;IM[1].count=n1;IM[2].count=n2;IM[3].count=n3;for(let k=0;k<4;k++)IM[k].instanceMatrix.needsUpdate=true};let n0=0,n1=0,n2=0,n3=0;
+    passo(0,.016,[pe.x,pe.z]);await K.pausa();
+    const r=await B.fecha(K,{o,h,AV,lim:112,
+      bate:(x,z,m,cam)=>H(x-TD.x,z-TD.z)<2.3+m||!cam&&(H(x-LN.x,z-LN.z)<.3+m||H(x-13,z-27.3)<.75+m),
+      gente:[{papel:"gui",pf:{x:"f",k:3,h:2,hc:1,u:0},at:[7.6,26.2],ry:0}],
+      falas:[[7.6,26.2,8,["K1","K2","K3"]],[-8,-16,26,["K4"]]],
+      acoes:(x,z,L)=>{if(H(x-LN.x,z-LN.z)<1.8)L.push([r.perto?"Largar a luneta":"Olhar pela luneta",()=>{r.perto=!r.perto;r.zoom=r.perto?16:0}])},
+      anda:(t,dt,a)=>{passo(t,Math.min(dt,.05),a);if(r.perto&&H(a[0]-LN.x,a[1]-LN.z)>2){r.perto=false;r.zoom=0}if(!dito&&CU[0]>=0&&D[CU[0]]<4){dito=1;r.aviso=["Curioso"," · Um pinguim veio ver vocês.","#8fe3ff","K5"]}},
+      som:{kt:14,filhotes:1,col:()=>col},fim:()=>{for(const m of IM)m.dispose();mt.dispose()}});
+    r.gente0=CU;return r}catch(e){K.fim();throw e}}

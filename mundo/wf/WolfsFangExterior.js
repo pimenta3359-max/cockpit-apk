@@ -2,6 +2,7 @@
    ondas de gelo azul, neve soprada em GPU, morro da caverna e a equipe que recebe os jogadores. */
 import{Obra,malhas,texturas,materiais,pessoa,solta,cor,mist,sorte}from"./kit.js";
 import{fachada}from"./icebar/IceBarPropsAndArt.js";
+import{aviao,pePorta,bateAviao}from"./destinos/base.js";
 const ME=[.50,.33,.21],MA=[.80,.60,.41],FE=[.17,.17,.18],LA=[.88,.45,.16],NE=[.97,.985,1],Q=Math.PI/2;
 /* sol baixo do verão antártico, vindo do norte-nordeste; sombra azulada */
 export const SOL=(()=>{const v=[.42,.52,-.74],l=Math.hypot(...v);return v.map(t=>t/l)})();
@@ -11,6 +12,11 @@ function nomes(X){return X.nova(1024,512,(c,w,h)=>{const R=sorte(8);NOMES.forEac
 const uvN=i=>[(i%4)/4+.003,1-((i>>2)+1)/4+.005,(i%4+1)/4-.003,1-(i>>2)/4-.005];
 function lampiao(o,x,y,z){o.cx3("liso",x,y,z,.16,.03,.16,FE);o.cx3("luz",x,y+.03,z,.11,.2,.11,[1,.86,.55],{sem:""});o.tor("liso",x,y+.23,z,[[.11,0],[.03,.09],[.001,.1]],6,FE);for(const a of[-1,1])for(const b of[-1,1])o.cx3("liso",x+a*.065,y+.03,z+b*.065,.014,.2,.014,FE)}
 export function bandeira(o,x,z,h=1.9,c=LA){o.em(x,z,2.35,()=>{o.tub("liso",[[0,0,0],[.02,h,0]],.014,5,[.72,.58,.34]);const n=5;for(let i=0;i<n;i++){const a=i/n*.52,b=(i+1)/n*.52,f=t=>Math.sin(t*13+x)*.05,A=[.02+a,h-.36+a*.12,f(a)],B=[.02+b,h-.36+b*.12,f(b)],C=[.02+b,h-.02-b*.1,f(b)],D=[.02+a,h-.02-a*.1,f(a)];o.q("liso",A,B,C,D,c);o.q("liso",B,A,D,C,c)}})}
+
+/* neve soprada: o vento leva faixas finas rente ao chão, tudo calculado na placa de vídeo */
+export function soprada(T,leve,R=sorte(77)){const g=new T.PlaneGeometry(1,1),N=leve?240:420,U={uT:{value:0},uC:{value:new T.Vector3},uV:{value:new T.Vector2(-.75,-.66)},uK:{value:new T.Color(1,1,1)}};
+    const mt=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:"uniform float uT;uniform vec3 uC;uniform vec2 uV;varying vec2 vU;varying float vA;void main(){vec4 s=instanceMatrix[3];float v=4.5+s.w*0.+5.5*fract(s.y*7.13);vec2 d=normalize(uV),n=vec2(-d.y,d.x);vec2 p=s.xz*60.+uV*v*uT;p=uC.xz+mod(p-uC.xz+30.,60.)-30.;float h=.06+1.5*s.y*s.y*s.y+.12*sin(uT*2.+s.x*40.);float l=1.4+3.6*fract(s.x*9.7);float w=.10+.34*fract(s.z*5.3);vec3 q=vec3(p.x,h,p.y);q.xz+=d*position.x*l+n*position.y*w*.35;q.y+=position.y*w;float r=distance(p,uC.xz);vA=smoothstep(30.,20.,r)*smoothstep(.8,3.2,r)*(.16+.30*fract(s.z*3.9));vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}",fragmentShader:"uniform vec3 uK;varying vec2 vU;varying float vA;void main(){vec2 p=vU*2.-1.;float a=vA*(1.-p.x*p.x)*exp(-p.y*p.y*4.);if(a<.012)discard;gl_FragColor=vec4(uK,a);}"});
+    const neve=new T.InstancedMesh(g,mt,N);const m=new T.Matrix4;for(let i=0;i<N;i++){m.makeTranslation(R(),R(),R());neve.setMatrixAt(i,m)}neve.frustumCulled=false;neve.renderOrder=8;neve.name="neveSoprada";neve.userData.U=U;return neve}
 
 export async function cria(C,P){
   const T=C.T,X=texturas(C),M=materiais(C,X),G=new T.Group,o=new Obra,R=sorte(31);G.name="wfExterior125";X.pla=nomes(X);M.pla=new T.MeshBasicMaterial({map:X.pla,vertexColors:true,fog:false});
@@ -35,6 +41,8 @@ export async function cria(C,P){
   const re=P.cab[0];o.em(re.x-10.5,re.z+5,.35,()=>{for(const s of[-1,1]){o.tub("mad",[[s*.38,.05,-1.4],[s*.38,.05,1],[s*.38,.2,1.35],[s*.38,.55,1.5]],.035,6,MA);for(const Z of[-1.1,0,.9])o.tub("mad",[[s*.38,.05,Z],[s*.38,.3,Z]],.025,5,MA)}for(let i=0;i<6;i++)o.cx3("mad",0,.3,-1.2+i*.42,.86,.04,.3,mist(MA,ME,.3));o.alm("tec",0,.34,-.55,.7,.42,.9,.08,[.16,.2,.3],{e:.6});o.alm("tec",0,.34,.5,.66,.34,.7,.08,LA,{e:.6});o.tub("liso",[[-.36,.5,-.95],[0,.79,-.6],[.36,.5,-.1]],.012,5,[.9,.85,.7])});
   for(const[x,z,a,s]of[[-13.2,3.4,.2,1],[-13.5,4.7,-.3,.8],[-12.6,2.2,.7,.7]])o.em(re.x+x,re.z+z,a,()=>{o.cx3("liso",0,0,0,1.1*s,.62*s,.7*s,s===1?[.86,.62,.16]:[.66,.69,.72]);o.cx3("liso",0,.62*s,0,1.14*s,.05,.74*s,[.2,.2,.22]);for(const q of[-1,1])o.cx3("liso",q*.32*s,.1,.36*s,.07,.4*s,.02,[.2,.2,.22])});
   o.em(re.x-9,re.z-3.5,0,()=>{o.tub("liso",[[0,0,0],[0,6.4,0]],.05,7,[.84,.86,.88]);o.tor("liso",.0,6.05,0,[[.001,0],[.001,0]],3,FE);o.em(0,0,2.35,()=>{for(let i=0;i<5;i++){const a=.05+i*.42,b=a+.42,ra=.24-i*.027,rb=.24-(i+1)*.027,n=8;for(let k=0;k<n;k++){const t=k/n*2*Math.PI,u=(k+1)/n*2*Math.PI,f=(r,q,X2)=>[X2,6.1+Math.sin(q)*r-X2*.1,Math.cos(q)*r],K=i&1?[.97,.97,.97]:[.92,.36,.10];o.q("liso",f(ra,u,a),f(ra,t,a),f(rb,t,b),f(rb,u,b),K);o.q("liso",f(ra,t,a),f(ra,u,a),f(rb,u,b),f(rb,t,b),K)}}})});
+  /* avião de esquis das expedições (Etapa 3), ao norte da rua, com tábuas e bandeiras até a escada */
+  await pausa();if(P.av){const A=P.av,q=pePorta(A);o.em(A.x,A.z,A.a,()=>aviao(o));for(let i=0;i<68;i++)o.cx3("mad",q.x,-.01,q.z+.5+i*.4,1.3,.05,.33,mist(MA,ME,.25+.3*(i&1)),{sombra:0,e:1.3});for(let i=0;i<5;i++)for(const s of[-1,1])bandeira(o,q.x+s*1.7,q.z+2+i*6,1.6,s>0?LA:[.12,.16,.22]);await pausa()}
   /* parque dos veículos: cerca de cordas e placa (os veículos chegam na Etapa 2) */
   /* morro da caverna: gelo azul varrido pelo vento, boca em arco voltada para o acampamento */
   await pausa();{const c=P.caverna,nA=48,nR=11,S=o.k("gel"),b=S.p.length/3,rz=(a,b)=>Math.sin(a*3.1+b*2)*.5+Math.sin(a*7.3-b*3.7)*.3+Math.sin(a*13.7+b*8)*.2,H=(x,z)=>{const u=(x-c.mx)/c.rx,v=(z-c.mz)/c.rz,q=u*u+v*v;if(q>=1)return-.3;const k=Math.pow(1-q,.55);return k*(c.h+rz(x*.09,z*.09)*2.2)-.3},V=[];
@@ -49,16 +57,13 @@ export async function cria(C,P){
     for(let i=0;i<L;i++){const a=p[i],b=p[i+1];g.q(S,[a[0],-.05,a[1]],[b[0],-.05,b[1]],[b[0],b[2],b[1]*.12],[a[0],a[2],a[1]*.12],[1,1,1]);g.q(S,[b[0],-.05,-b[1]*.8],[a[0],-.05,-a[1]*.8],[a[0],a[2],a[1]*.12],[b[0],b[2],b[1]*.12],[1,1,1])}
     const s=g.s.a,B=new T.BufferGeometry,c=new Float32Array(s.p.length);for(let i=0;i<s.p.length;i+=3){const h=Math.max(0,Math.min(1,s.p[i+1])),f=s.p[i+2]>0?1:0,k=mist(f?[.58,.79,.91]:[.72,.86,.94],[.95,.985,1],Math.pow(h,1.4));c[i]=k[0];c[i+1]=k[1];c[i+2]=k[2]}B.setAttribute("position",new T.Float32BufferAttribute(s.p,3));B.setAttribute("color",new T.BufferAttribute(c,3));B.setIndex(s.i);
     const N=C.leve?230:380,I=new T.InstancedMesh(B,new T.MeshBasicMaterial({vertexColors:true}),N),m=new T.Matrix4,q=new T.Quaternion,e=new T.Euler,A=P.onda;let k=0;for(let t=0;t<N*6&&k<N;t++){const x=A[0]+R()*(A[2]-A[0]),z=A[1]+R()*(A[3]-A[1]);if(P.livre(x,z))continue;const l=3+R()*9;e.set(0,-Q/2+(R()-.5)*.35,0);m.compose(new T.Vector3(x,-.02,z),q.setFromEuler(e),new T.Vector3(l,.1+R()*.24,1+R()*2.2));I.setMatrixAt(k++,m)}I.count=k;I.instanceMatrix.needsUpdate=true;I.frustumCulled=false;I.name="sastrugi";G.add(I);M.ond=I.material}
-  /* neve soprada: o vento leva faixas finas rente ao chão, tudo calculado na placa de vídeo */
-  {const g=new T.PlaneGeometry(1,1),N=C.leve?240:420,U={uT:{value:0},uC:{value:new T.Vector3},uV:{value:new T.Vector2(-.75,-.66)},uK:{value:new T.Color(1,1,1)}};
-    const mt=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:"uniform float uT;uniform vec3 uC;uniform vec2 uV;varying vec2 vU;varying float vA;void main(){vec4 s=instanceMatrix[3];float v=4.5+s.w*0.+5.5*fract(s.y*7.13);vec2 d=normalize(uV),n=vec2(-d.y,d.x);vec2 p=s.xz*60.+uV*v*uT;p=uC.xz+mod(p-uC.xz+30.,60.)-30.;float h=.06+1.5*s.y*s.y*s.y+.12*sin(uT*2.+s.x*40.);float l=1.4+3.6*fract(s.x*9.7);float w=.10+.34*fract(s.z*5.3);vec3 q=vec3(p.x,h,p.y);q.xz+=d*position.x*l+n*position.y*w*.35;q.y+=position.y*w;float r=distance(p,uC.xz);vA=smoothstep(30.,20.,r)*smoothstep(.8,3.2,r)*(.16+.30*fract(s.z*3.9));vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}",fragmentShader:"uniform vec3 uK;varying vec2 vU;varying float vA;void main(){vec2 p=vU*2.-1.;float a=vA*(1.-p.x*p.x)*exp(-p.y*p.y*4.);if(a<.012)discard;gl_FragColor=vec4(uK,a);}"});
-    neve=new T.InstancedMesh(g,mt,N);const m=new T.Matrix4;for(let i=0;i<N;i++){m.makeTranslation(R(),R(),R());neve.setMatrixAt(i,m)}neve.frustumCulled=false;neve.renderOrder=8;neve.name="neveSoprada";neve.userData.U=U;G.add(neve)}
+  neve=soprada(T,C.leve,R);G.add(neve);
   await pausa();
   /* equipe: anfitriã e guia na porta da recepção, motorista no parque */
   for(const s of P.gente){const e=pessoa(C,s,{a:[.62,.68,.78],s:[.62,.55,.44],d:SOL});G.add(e.g);gente.push(e);await pausa()}
   }catch(e){for(const g of gente)g.fim();solta(G,X,M);throw e}
   let noi;
-  return{raiz:G,gente,
+  return{raiz:G,gente,pe:P.av?pePorta(P.av):null,bateAv:(x,z,m)=>!!P.av&&bateAviao(P.av,x,z,m),
     anda(t,dt,alvo,noite){if(noi!==noite){noi=noite;const k=noite?[.17,.21,.31]:[1,1,1];for(const m of["mad","tec","pel","gel","nev","liso","ond","pla"])if(M[m])M[m].color.setRGB(...(m==="pla"&&noite?[.5,.47,.42]:k));neve.userData.U.uK.value.setRGB(...(noite?[.3,.36,.48]:[1,1,1]));for(const e of gente)e.g.traverse(q=>{if(q.isMesh){q.material.uniforms.uA.value.set(...(noite?[.2,.22,.3]:[.62,.68,.78]));q.material.uniforms.uS.value.set(...(noite?[.16,.13,.1]:[.62,.55,.44]))}})}
       neve.userData.U.uT.value=t%3600;neve.userData.U.uC.value.set(alvo[0],0,alvo[1]);for(const e of gente){const d=Math.hypot(e.a.position.x-alvo[0],e.a.position.z-alvo[1]);e.g.visible=d<170;if(d<60||!e.ok){e.ok=1;e.anda(t,dt,alvo)}}},
     dispose(){for(const e of gente)e.fim();solta(G,X,M)}}}

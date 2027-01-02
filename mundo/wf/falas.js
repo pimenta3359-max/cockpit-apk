@@ -1,7 +1,7 @@
 /* Falas dos funcionários do Wolf's Fang (legenda). O áudio, quando houver, entra com o mesmo código. */
-export const QUEM={R:"Recepção",G:"Guia",C:"Guia da caverna",L:"Garçom",B:"Mr. Lance",A:"Cinema",M:"Motorista",T:"Rádio"};
+export const QUEM={R:"Recepção",G:"Guia",C:"Guia da caverna",L:"Garçom",B:"Mr. Lance",A:"Cinema",M:"Motorista",T:"Rádio",V:"Comandante",E:"Echo Camp",W:"Whichaway Camp",K:"Bióloga",S:"Guia do Polo"};
 /* falas que já têm áudio em mundo/wf/voz/<código>.mp3 */
-export const VOZ="R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 G1 G2 G3 G4 G5 G6 G7 G8 C1 C2 C3 C4 L1 L2 L3 L4 L5 B1 B2 B3 B4 A1 A2 A3 M1 M2 M3".split(" ");
+export const VOZ="R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 G1 G2 G3 G4 G5 G6 G7 G8 C1 C2 C3 C4 L1 L2 L3 L4 L5 B1 B2 B3 B4 A1 A2 A3 M1 M2 M3 V1 V2 V3e V3a V3p V3b V4 V5 V6 W1 W2 W3 W4 W5".split(" ");
 export const FALA={
 R1:"Boas-vindas ao Wolf's Fang, na Antártida. Que bom que vocês chegaram bem.",
 R2:"Para liberar a sua experiência, digite, por favor, o seu código de acesso. Cada código vale para uma única pessoa.",
@@ -41,4 +41,34 @@ M1:"Olá! Eu cuido dos veículos. Subam, eu levo vocês.",
 M2:"Cintos afivelados? Os pneus são macios, mas a estrada não é.",
 M3:"Chegamos. Cuidado ao descer, o gelo escorrega.",
 T1:"Atenção, tripulação: o vento está aumentando. Se forem decolar hoje, a hora é agora.",
-T2:"Tripulação de Wolf's Fang, a pista está livre e o gelo está firme. Boa decolagem."};
+T2:"Tripulação de Wolf's Fang, a pista está livre e o gelo está firme. Boa decolagem.",
+V1:"Bem-vindos a bordo. Sentem-se onde quiserem: eu decolo assim que vocês estiverem sentados.",
+V2:"Segurem-se, vamos decolar da neve.",
+V3e:"À direita começa a cordilheira. O Echo Camp fica no pé daqueles picos de granito.",
+V3w:"Daqui a pouco a rocha aparece no meio do gelo. É o Oásis Schirmacher, onde fica o Whichaway.",
+V3a:"Aquela linha escura lá fora é o mar. A colônia de Atka Bay fica sobre o gelo marinho.",
+V3p:"Agora é só platô: quase três quilômetros de gelo debaixo de nós até o Polo Sul.",
+V3b:"Estamos voltando para casa. O Dente do Lobo aparece logo à frente.",
+V4:"Cintos afivelados, vamos descer. Os esquis batem um pouco, é normal.",
+V5:"Chegamos. Cuidado com a escada, e fechem bem a parka.",
+V6:"Pessoal, mais um minuto de voo: estou esperando a pista de neve ficar livre.",
+E1:"Bem-vindos ao Echo Camp! Sigam as tábuas até o salão. As cápsulas ficam logo atrás.",
+E2:"Cada cápsula tem uma janela do chão ao teto. À noite, vocês dormem olhando para a serra.",
+E3:"Estes picos têm mais de um bilhão de anos. O gelo só chegou muito depois.",
+E4:"Querem beber alguma coisa? O bartender está à esquerda.",
+E5:"Esta cápsula é de vocês. O telescópio está virado para o pico mais alto.",
+W1:"Bem-vindos ao Whichaway. Aqui a rocha aparece: é um oásis, quase sem neve.",
+W2:"O almoço está na mesa. Do jardim de inverno dá para ver o lago inteiro.",
+W3:"O lago fica congelado quase o ano todo. Podem andar em cima, o gelo tem três metros.",
+W4:"A sauna está a oitenta graus. E a água do poço, a zero. Primeiro uma, depois a outra!",
+W5:"Respire fundo antes de pular. E não fique mais de um minuto.",
+K1:"Cheguem devagar e falem baixo. Esta é a colônia de pinguins-imperadores de Atka Bay.",
+K2:"A regra é simples: nós não chegamos perto deles. Mas, se vocês ficarem parados, eles vêm.",
+K3:"Os filhotes são os cinzentos. Os pais se revezam: um cuida, o outro vai pescar no mar.",
+K4:"Cada um reconhece o parceiro pela voz, no meio de milhares. Escutem.",
+K5:"Olhem só! Ele está curioso. Não se mexam.",
+S1:"Bem-vindos ao Polo Sul, noventa graus sul. Andem devagar: aqui o ar é rarefeito.",
+S2:"Em qualquer direção que vocês olharem, estarão olhando para o norte.",
+S3:"Este é o marco cerimonial, com as bandeiras dos doze países que assinaram o Tratado da Antártida.",
+S4:"O polo geográfico de verdade é aquela estaca. O gelo anda dez metros por ano, e ela é recolocada todo ano.",
+S5:"Deem uma volta na estaca: vocês vão cruzar todos os fusos horários do planeta."};
